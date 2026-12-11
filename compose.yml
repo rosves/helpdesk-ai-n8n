@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     ports:
       - "5678:5678"
-    env_file: .env
+    env_file: config/helpdesk.env  
     environment:
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false 
@@ -23,7 +23,6 @@ services:
     ports:
       - "80:80"
       - "443:443"
-    env_file: .env
     environment:
       - BASEROW_PUBLIC_URL=${PUBLIC_URL}
       - SECRET_KEY=${SECRET_KEY}
