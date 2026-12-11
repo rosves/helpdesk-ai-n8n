@@ -121,3 +121,25 @@ L'expéditeur n'est pas une entrée : il est lu dans `$env.HELPDESK_MAIL_FROM`.
 | `error` | string | Message d'erreur si `sent` vaut `false`, sinon vide |
 
 **Gestion d'erreur** : le nœud d'envoi est réglé sur *On Error : Continue*. Un mail raté ne doit jamais faire échouer le workflow appelant (un ticket déjà créé, par exemple) : l'échec est renvoyé dans `sent` / `error`, et l'appelant décide quoi en faire.
+
+---
+
+## Problèmes rencontrés
+
+### 1. n8n ne peut pas joindre l'API Baserow (404)
+
+**Problème** : l'aiguilleur Caddy de Baserow n'envoie les requêtes `/api/*` vers l'API que si le nom d'hôte est contenu dans `BASEROW_PUBLIC_URL` (`http://localhost`). n8n appelle Baserow sous le nom `baserow` : ses requêtes partent vers le frontend, qui répond 404.
+
+**Solution** : un seul nom valable pour le navigateur et pour n8n.
+
+```env
+# .env
+PUBLIC_URL=http://baserow.localhost
+```
+
+```yaml
+# compose.yml, service baserow
+      - BASEROW_EXTRA_ALLOWED_HOSTS=baserow,localhost
+```
+
+Interface sur http://baserow.localhost, credential n8n avec le host `http://baserow`.
