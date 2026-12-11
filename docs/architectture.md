@@ -54,3 +54,70 @@ Les secrets applicatifs restent dans les Credentials, qu'aucune expression ne pe
 `N8N_ENCRYPTION_KEY` reste lisible via `$env`, car n8n en a besoin dans son environnement. Le risque est accepté : l'instance est locale et seuls les membres de l'équipe peuvent éditer des workflows.
 
 En production, on irait plus loin : coffre à secrets externe (Vault, AWS Secrets Manager…), secrets montés sous forme de fichiers plutôt que de variables, et droits d'édition restreints.
+
+---
+
+## Contrats des sous-workflows
+
+> **Statut : proposé par Elias, à valider par Dane** (responsable des sous-workflows).
+
+Chaque sous-workflow :
+- démarre par un **Execute Workflow Trigger** en mode **Define Below** (entrées typées, pas de *pass-through*) ;
+- se termine par un nœud **Edit Fields** qui normalise la sortie ;
+- reprend ce contrat dans le champ **description** du workflow (Settings → Description).
+
+Le contrat cache les détails de stockage aux workflows appelants (relations Baserow, JSON stocké en texte, champs automatiques). Si une table change de forme, seul le sous-workflow est à modifier.
+
+### `Log-AuditEntry`
+
+Écrit une ligne dans la table AuditLog. Appelé par W1, W2, W3 et le workflow d'erreur.
+
+**Entrées**
+
+| Nom | Type | Obligatoire | Valeurs / exemple |
+|---|---|---|---|
+| `ticket_id` | number | Non | `42`. Absent si l'erreur survient avant la création du ticket |
+| `action` | string | Oui | `triaged`, `reply_drafted`, `reply_sent`, `ai_error`, `sla_reminder` |
+| `details` | object | Oui | `{ "category": "access", "priority": "P2", "confidence": 0.92, "summary": "...", "success": true }` |
+| `outcome` | string | Oui | `success`, `failure` |
+
+**Sortie**
+
+| Nom | Type | Description |
+|---|---|---|
+| `log_id` | number | Identifiant de la ligne créée |
+| `success` | boolean | `true` si l'écriture a réussi |
+
+**Correspondance avec la table**
+
+| Entrée | Champ AuditLog | Transformation |
+|---|---|---|
+| `ticket_id` | `ticket` (Link → Tickets) | `42` → `[42]`, ou vide si absent |
+| `action` | `action` (Single select) | aucune |
+| `details` | `details` (Long text) | `JSON.stringify(details)` |
+| `outcome` | `outcome` (Single select) | aucune |
+| — | `log_id`, `timestamp` | générés par Baserow |
+
+### `Send-Notification`
+
+Envoie un e-mail via le SMTP configuré dans les Credentials. Appelé par W1, W2, W3 et W4.
+
+**Entrées**
+
+| Nom | Type | Obligatoire | Valeurs / exemple |
+|---|---|---|---|
+| `to` | string | Oui | `jean.dupont@northwind.local` |
+| `subject` | string | Oui | `[P1] Nouveau ticket TCK-20261211-128` |
+| `body` | string | Oui | Corps du message (texte ou HTML) |
+| `ticket_id` | number | Non | Pour tracer l'envoi dans les logs d'exécution |
+
+L'expéditeur n'est pas une entrée : il est lu dans `$env.HELPDESK_MAIL_FROM`.
+
+**Sortie**
+
+| Nom | Type | Description |
+|---|---|---|
+| `sent` | boolean | `true` si l'envoi a réussi |
+| `error` | string | Message d'erreur si `sent` vaut `false`, sinon vide |
+
+**Gestion d'erreur** : le nœud d'envoi est réglé sur *On Error : Continue*. Un mail raté ne doit jamais faire échouer le workflow appelant (un ticket déjà créé, par exemple) : l'échec est renvoyé dans `sent` / `error`, et l'appelant décide quoi en faire.
