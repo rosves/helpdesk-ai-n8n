@@ -4,11 +4,17 @@ services:
     restart: unless-stopped
     ports:
       - "5678:5678"
-    env_file: .env
+    env_file: config/helpdesk.env  
     environment:
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false 
+      - GENERIC_TIMEZONE=Europe/Paris       
+      - TZ=Europe/Paris
     volumes:
       - ./n8n:/home/node/.n8n
+      - ./workflows:/workflows 
+    depends_on:
+    - baserow
 
   baserow:
     container_name: baserow
@@ -17,7 +23,6 @@ services:
     ports:
       - "80:80"
       - "443:443"
-    env_file: .env
     environment:
       - BASEROW_PUBLIC_URL=${PUBLIC_URL}
       - SECRET_KEY=${SECRET_KEY}
@@ -27,7 +32,8 @@ services:
       - DATABASE_USER=${DATABASE_USER}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
     depends_on:
-      - baserow-db
+      baserow-db:
+        condition: service_healthy
     volumes:
       - baserow_data:/baserow/data
 
@@ -38,6 +44,10 @@ services:
       - POSTGRES_DB=${DATABASE_NAME}
       - POSTGRES_USER=${DATABASE_USER}
       - POSTGRES_PASSWORD=${DATABASE_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER}"]
+      interval: 5s
+      retries: 10
     volumes:
       - baserow_db_data:/var/lib/postgresql/data
 
@@ -59,5 +69,4 @@ services:
 volumes:
   baserow_data:
   baserow_db_data:
-  n8n_data:
   mailpit_data:
