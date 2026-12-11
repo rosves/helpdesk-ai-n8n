@@ -7,8 +7,14 @@ services:
     env_file: .env
     environment:
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false 
+      - GENERIC_TIMEZONE=Europe/Paris       
+      - TZ=Europe/Paris
+      - ./workflows:/workflows 
     volumes:
       - ./n8n:/home/node/.n8n
+    depends_on:
+    - baserow
 
   baserow:
     container_name: baserow
@@ -27,7 +33,8 @@ services:
       - DATABASE_USER=${DATABASE_USER}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
     depends_on:
-      - baserow-db
+      baserow-db:
+        condition: service_healthy
     volumes:
       - baserow_data:/baserow/data
 
@@ -38,6 +45,10 @@ services:
       - POSTGRES_DB=${DATABASE_NAME}
       - POSTGRES_USER=${DATABASE_USER}
       - POSTGRES_PASSWORD=${DATABASE_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER}"]
+      interval: 5s
+      retries: 10
     volumes:
       - baserow_db_data:/var/lib/postgresql/data
 
@@ -59,5 +70,4 @@ services:
 volumes:
   baserow_data:
   baserow_db_data:
-  n8n_data:
   mailpit_data:
