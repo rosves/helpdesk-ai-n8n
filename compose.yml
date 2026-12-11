@@ -10,9 +10,9 @@ services:
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false 
       - GENERIC_TIMEZONE=Europe/Paris       
       - TZ=Europe/Paris
-      - ./workflows:/workflows 
     volumes:
       - ./n8n:/home/node/.n8n
+      - ./workflows:/workflows 
     depends_on:
     - baserow
 
