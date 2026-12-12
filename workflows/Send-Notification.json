@@ -1,0 +1,194 @@
+{
+  "name": "Send-Notification",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "to"
+            },
+            {
+              "name": "subject"
+            },
+            {
+              "name": "body"
+            },
+            {
+              "name": "ticket_id",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        80
+      ],
+      "id": "d17d488c-e7ff-4d22-bf05-581e43a3f720",
+      "name": "Receive-Notification"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.to }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.subject }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        240,
+        80
+      ],
+      "id": "62ede2fd-3691-487f-a626-b5fc711ee0d7",
+      "name": "Check-RequiredInputs"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.HELPDESK_MAIL_FROM }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        480,
+        0
+      ],
+      "id": "ad6d3ae0-c568-4e22-9220-c59671815ea2",
+      "name": "Send-Email",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "webhookId": "f31c9851-27e6-492b-916e-ecf629025338",
+      "credentials": {
+        "smtp": {
+          "id": "xjEepDnVswRxc9pO",
+          "name": "SMTP account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "o1",
+              "name": "sent",
+              "value": "={{ $json.messageId !== undefined }}",
+              "type": "boolean"
+            },
+            {
+              "id": "o2",
+              "name": "error",
+              "value": "={{ $json.messageId !== undefined ? '' : ($json.error ? (typeof $json.error === 'string' ? $json.error : ($json.error.message ?? 'send failed')) : 'missing required input: to or subject') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        80
+      ],
+      "id": "a44cdaba-4d64-4563-9c40-cf44b1263d96",
+      "name": "Normalize-Output"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive-Notification": {
+      "main": [
+        [
+          {
+            "node": "Check-RequiredInputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check-RequiredInputs": {
+      "main": [
+        [
+          {
+            "node": "Send-Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize-Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send-Email": {
+      "main": [
+        [
+          {
+            "node": "Normalize-Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "456f6957-0a1b-4bbd-b0f3-fe5335223625",
+  "meta": {
+    "instanceId": "7bf03f1ab9736dd6c1b30b97f5b9b77a9692aeec0e5c7c650cea248b3412c9d2"
+  },
+  "nodeGroups": [],
+  "id": "xQ2xWGuGD3lrsyDM",
+  "tags": []
+}
