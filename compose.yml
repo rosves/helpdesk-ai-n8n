@@ -31,8 +31,7 @@ services:
       - DATABASE_NAME=${DATABASE_NAME}
       - DATABASE_USER=${DATABASE_USER}
       - DATABASE_PASSWORD=${DATABASE_PASSWORD}
-      - BASEROW_EXTRA_ALLOWED_HOSTS=baserow
-      - BASEROW_EXTRA_PUBLIC_URLS=http://baserow
+      - BASEROW_EXTRA_ALLOWED_HOSTS=baserow,localhost
     depends_on:
       baserow-db:
         condition: service_healthy
