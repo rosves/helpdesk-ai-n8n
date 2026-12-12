@@ -1,0 +1,1040 @@
+{
+  "name": "W2-Draft-Reply",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "ticket_id",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        224
+      ],
+      "id": "ec6e7dce-78cc-4867-8f4c-bd3147972213",
+      "name": "Receive-Ticket"
+    },
+    {
+      "parameters": {
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_TICKETS }}/{{ $json.ticket_id }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        224
+      ],
+      "id": "d5dae5fa-3b49-4837-a7bb-db77b737242e",
+      "name": "Fetch-Ticket",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pL2z3hOd1jDRqBKJ",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ $json.status?.value ?? '' }}",
+              "rightValue": "closed",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        448,
+        224
+      ],
+      "id": "e9331efa-8799-416e-a78c-7acd79f2ace6",
+      "name": "Check-TicketOpen"
+    },
+    {
+      "parameters": {
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_KNOWLEDGEBASE }}/?user_field_names=true&size=200",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        208
+      ],
+      "id": "48842e0b-2728-46e6-92ec-80474f08060c",
+      "name": "Fetch-KnowledgeArticles",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pL2z3hOd1jDRqBKJ",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "p1",
+              "name": "ticket_id",
+              "value": "={{ $('Fetch-Ticket').first().json.id }}",
+              "type": "number"
+            },
+            {
+              "id": "p2",
+              "name": "reference",
+              "value": "={{ $('Fetch-Ticket').first().json.reference }}",
+              "type": "string"
+            },
+            {
+              "id": "p3",
+              "name": "subject",
+              "value": "={{ $('Fetch-Ticket').first().json.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "p4",
+              "name": "description",
+              "value": "={{ $('Fetch-Ticket').first().json.description ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "p5",
+              "name": "category",
+              "value": "={{ $('Fetch-Ticket').first().json.category?.value ?? 'other' }}",
+              "type": "string"
+            },
+            {
+              "id": "p6",
+              "name": "status",
+              "value": "={{ $('Fetch-Ticket').first().json.status?.value ?? 'new' }}",
+              "type": "string"
+            },
+            {
+              "id": "p7",
+              "name": "requester_email",
+              "value": "={{ $('Fetch-Ticket').first().json.collaborator?.[0]?.value ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "p8",
+              "name": "validator_id",
+              "value": "={{ $('Fetch-Ticket').first().json.technician?.[0]?.id ?? null }}",
+              "type": "number"
+            },
+            {
+              "id": "p9",
+              "name": "validator_email",
+              "value": "={{ $('Fetch-Ticket').first().json.technician?.[0]?.value ?? $env.HELPDESK_ADMIN_EMAIL }}",
+              "type": "string"
+            },
+            {
+              "id": "p10",
+              "name": "articles_text",
+              "value": "={{ (() => {\n  const t = $('Fetch-Ticket').first().json;\n  const text = ((t.subject ?? '') + ' ' + (t.description ?? '')).toLowerCase();\n  const list = $json.results.filter(a =>\n    a.category?.value === t.category?.value ||\n    (a.keywords ?? '').split(',').map(k => k.trim().toLowerCase()).some(k => k && text.includes(k))\n  );\n  return list.length ? list.map(a => '### ' + a.title + '\\n' + a.content).join('\\n\\n') : 'AUCUN ARTICLE';\n})() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        208
+      ],
+      "id": "a8b0747f-7076-445c-80bf-03528a55817e",
+      "name": "Prepare-DraftContext"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Ticket {{ $json.reference }}\nCatégorie : {{ $json.category }}\nSujet : {{ $json.subject }}\nDescription :\n{{ $json.description }}\n\nArticles de la base de connaissance :\n{{ $json.articles_text }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Tu es l'assistant du support informatique de Northwind Industries. Tu rédiges un brouillon de réponse à un collaborateur. Un technicien relira ce brouillon avant tout envoi.\n\nRègles :\n- Utilise UNIQUEMENT les informations des articles de la base de connaissance fournis. N'invente aucune procédure, aucun lien, aucun nom de logiciel, aucun délai.\n- Si les articles ne permettent pas de répondre (ou s'il n'y a aucun article), mets \"can_answer\" à false et écris dans \"reply\" un message court et poli qui indique que le technicien va prendre la demande en charge.\n- Vouvoiement, ton simple et direct. Si la réponse est une procédure, utilise des étapes numérotées.\n- Termine par la signature : Le support informatique Northwind\n- \"articles_used\" : les titres exacts des articles que tu as utilisés, liste vide si aucun.\n- Réponds uniquement avec l'objet JSON demandé, sans bloc de code Markdown."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1104,
+        208
+      ],
+      "id": "6cff84d6-880d-4756-9b3e-8c822a26e0e7",
+      "name": "Draft-Reply",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1072,
+        432
+      ],
+      "id": "049b6ee2-dc5d-48af-8f19-2ebff8625276",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "6X6n5Ugq50OReFag",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"reply\": {\n      \"type\": \"string\",\n      \"minLength\": 1,\n      \"maxLength\": 2000\n    },\n    \"can_answer\": {\n      \"type\": \"boolean\"\n    },\n    \"articles_used\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"required\": [\n    \"reply\",\n    \"can_answer\",\n    \"articles_used\"\n  ],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1248,
+        432
+      ],
+      "id": "d4b50e99-f7ad-408f-ab56-1e8eb87b5400",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "5TXE5Qf5TLTpBEez",
+          "cachedResultName": "Log-AuditEntry",
+          "cachedResultUrl": "/workflow/5TXE5Qf5TLTpBEez"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Prepare-DraftContext').first().json.ticket_id }}",
+            "action": "ai_error",
+            "outcome": "failure",
+            "details": "={{ { step: 'draft_reply', error: $json.error ?? 'unknown' } }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1360,
+        400
+      ],
+      "id": "7ca7213b-c689-40ba-b730-514cc5dfe65f",
+      "name": "Log-AiError"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_REPLIES }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  ticket: [$('Prepare-DraftContext').first().json.ticket_id],\n  content: $json.output.reply,\n  status: 'draft'\n} }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        112
+      ],
+      "id": "9f5d2aa0-63a9-4506-a841-bd4664182602",
+      "name": "Create-ReplyDraft",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pL2z3hOd1jDRqBKJ",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_TICKETS }}/{{ $('Prepare-DraftContext').first().json.ticket_id }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { status: $('Prepare-DraftContext').first().json.status === 'new' ? 'pending' : $('Prepare-DraftContext').first().json.status } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1584,
+        112
+      ],
+      "id": "2d76af70-cf5e-4400-8712-c1f0a0440229",
+      "name": "Update-TicketPending",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pL2z3hOd1jDRqBKJ",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "5TXE5Qf5TLTpBEez",
+          "cachedResultName": "Log-AuditEntry",
+          "cachedResultUrl": "/workflow/5TXE5Qf5TLTpBEez"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Prepare-DraftContext').first().json.ticket_id }}",
+            "action": "reply_drafted",
+            "outcome": "success",
+            "details": "={{ { reply_id: $('Create-ReplyDraft').first().json.id, can_answer: $('Draft-Reply').first().json.output.can_answer, articles_used: $('Draft-Reply').first().json.output.articles_used } }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1808,
+        112
+      ],
+      "id": "203bac40-18d6-45d0-bbad-f468481620bb",
+      "name": "Log-ReplyDrafted"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "xQ2xWGuGD3lrsyDM",
+          "cachedResultName": "Send-Notification",
+          "cachedResultUrl": "/workflow/xQ2xWGuGD3lrsyDM"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "to": "={{ $('Prepare-DraftContext').first().json.validator_email }}",
+            "subject": "=[Validation] Réponse au ticket {{ $('Prepare-DraftContext').first().json.reference }}",
+            "body": "=Un brouillon de réponse attend votre validation.\n\nTicket : {{ $('Prepare-DraftContext').first().json.reference }}\nSujet : {{ $('Prepare-DraftContext').first().json.subject }}\nDemandeur : {{ $('Prepare-DraftContext').first().json.requester_email }}\n\n----- Brouillon -----\n{{ $('Draft-Reply').first().json.output.reply }}\n---------------------\n\nPour approuver ou rejeter : {{ $execution.resumeFormUrl }}",
+            "ticket_id": "={{ $('Prepare-DraftContext').first().json.ticket_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "to",
+              "displayName": "to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2032,
+        112
+      ],
+      "id": "ec931ab6-7f9a-4705-adcb-67a1a173857b",
+      "name": "Notify-Validator"
+    },
+    {
+      "parameters": {
+        "resume": "form",
+        "formTitle": "Validation de la réponse",
+        "formDescription": "Relisez le brouillon reçu par mail, puis approuvez-le pour l'envoyer au demandeur, ou rejetez-le.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "decision",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "approve"
+                  },
+                  {
+                    "option": "reject"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "limitWaitTime": true,
+        "resumeAmount": 48,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        112
+      ],
+      "id": "7f20fa5e-871d-42eb-abde-5608658e6893",
+      "name": "Wait-ForValidation",
+      "webhookId": "a708c0f5-d91a-41b5-84c3-a6bf0b58aadc"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r1",
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "approve",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "approved"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "r2",
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "reject",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "rejected"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2464,
+        112
+      ],
+      "id": "6f6f9596-b865-45f5-8072-33dc9d401294",
+      "name": "Route-Decision"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_REPLIES }}/{{ $('Create-ReplyDraft').first().json.id }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { status: 'approved', validated_by: $('Prepare-DraftContext').first().json.validator_id ? [$('Prepare-DraftContext').first().json.validator_id] : [] } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2688,
+        0
+      ],
+      "id": "710e581a-cf45-4df5-b185-071328fe4513",
+      "name": "Approve-Reply",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pL2z3hOd1jDRqBKJ",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "xQ2xWGuGD3lrsyDM",
+          "cachedResultName": "Send-Notification",
+          "cachedResultUrl": "/workflow/xQ2xWGuGD3lrsyDM"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "to": "={{ $('Prepare-DraftContext').first().json.requester_email }}",
+            "subject": "=Re: [{{ $('Prepare-DraftContext').first().json.reference }}] {{ $('Prepare-DraftContext').first().json.subject }}",
+            "body": "={{ $('Create-ReplyDraft').first().json.content }}",
+            "ticket_id": "={{ $('Prepare-DraftContext').first().json.ticket_id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "to",
+              "displayName": "to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2912,
+        0
+      ],
+      "id": "aeda714a-3bd0-45bf-b858-dbf17e04a212",
+      "name": "Send-ReplyToRequester"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "5TXE5Qf5TLTpBEez",
+          "cachedResultName": "Log-AuditEntry",
+          "cachedResultUrl": "/workflow/5TXE5Qf5TLTpBEez"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Prepare-DraftContext').first().json.ticket_id }}",
+            "action": "reply_sent",
+            "outcome": "={{ $json.sent ? 'success' : 'failure' }}",
+            "details": "={{ { reply_id: $('Create-ReplyDraft').first().json.id, validated_by: $('Prepare-DraftContext').first().json.validator_email, sent: $json.sent, error: $json.error } }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3120,
+        0
+      ],
+      "id": "cc9fa312-38f2-46bb-ac73-c256f87e8208",
+      "name": "Log-ReplySent"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_REPLIES }}/{{ $('Create-ReplyDraft').first().json.id }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { status: 'rejected', validated_by: $('Prepare-DraftContext').first().json.validator_id ? [$('Prepare-DraftContext').first().json.validator_id] : [] } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2688,
+        208
+      ],
+      "id": "d8b42270-65f4-4e63-a9f8-2e49798e6047",
+      "name": "Reject-Reply",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pL2z3hOd1jDRqBKJ",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive-Ticket": {
+      "main": [
+        [
+          {
+            "node": "Fetch-Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch-Ticket": {
+      "main": [
+        [
+          {
+            "node": "Check-TicketOpen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch-KnowledgeArticles": {
+      "main": [
+        [
+          {
+            "node": "Prepare-DraftContext",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare-DraftContext": {
+      "main": [
+        [
+          {
+            "node": "Draft-Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create-ReplyDraft": {
+      "main": [
+        [
+          {
+            "node": "Update-TicketPending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update-TicketPending": {
+      "main": [
+        [
+          {
+            "node": "Log-ReplyDrafted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log-ReplyDrafted": {
+      "main": [
+        [
+          {
+            "node": "Notify-Validator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify-Validator": {
+      "main": [
+        [
+          {
+            "node": "Wait-ForValidation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait-ForValidation": {
+      "main": [
+        [
+          {
+            "node": "Route-Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve-Reply": {
+      "main": [
+        [
+          {
+            "node": "Send-ReplyToRequester",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send-ReplyToRequester": {
+      "main": [
+        [
+          {
+            "node": "Log-ReplySent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check-TicketOpen": {
+      "main": [
+        [
+          {
+            "node": "Fetch-KnowledgeArticles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft-Reply": {
+      "main": [
+        [
+          {
+            "node": "Create-ReplyDraft",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log-AiError",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route-Decision": {
+      "main": [
+        [
+          {
+            "node": "Approve-Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject-Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Draft-Reply",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Draft-Reply",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "P0EAc6OCYj52zbx8",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "executionTimeout": -1
+  },
+  "versionId": "ab804156-3e5e-44c1-a6fc-11e9deae064b",
+  "meta": {
+    "instanceId": "7bf03f1ab9736dd6c1b30b97f5b9b77a9692aeec0e5c7c650cea248b3412c9d2"
+  },
+  "nodeGroups": [],
+  "id": "lkVrcVbsJGgMWfKL",
+  "tags": []
+}
