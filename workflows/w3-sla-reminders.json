@@ -1,0 +1,305 @@
+[
+  {
+    "updatedAt": "2026-12-12T16:00:14.760Z",
+    "createdAt": "2026-12-11T17:45:08.199Z",
+    "id": "5wpeEWRwtdYJSHFw",
+    "name": "W3 - SLA Reminders",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "hours"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.4,
+        "position": [
+          0,
+          0
+        ],
+        "id": "471294dc-fcd4-424e-aaf7-4a81b2026182",
+        "name": "Trigger Hourly SLA Check"
+      },
+      {
+        "parameters": {
+          "authentication": "databaseToken",
+          "tableId": 867,
+          "returnAll": true,
+          "additionalOptions": {}
+        },
+        "type": "n8n-nodes-base.baserow",
+        "typeVersion": 1.1,
+        "position": [
+          176,
+          0
+        ],
+        "id": "8dfdba0c-6f14-4218-b878-dfca33e95e45",
+        "name": "Fetch Open Tickets",
+        "retryOnFail": true,
+        "waitBetweenTries": 2001,
+        "credentials": {
+          "baserowTokenApi": {
+            "id": "j7TuYD7Q49BS1sK2",
+            "name": "Baserow Northwind"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 4
+            },
+            "conditions": [
+              {
+                "id": "01a48e0f-abac-432e-b3e2-2c280ed8994b",
+                "leftValue": "={{ $json.status.value }}",
+                "rightValue": "closed",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEquals"
+                }
+              },
+              {
+                "id": "bb15a3ab-8cc6-4a7b-8172-c5c32494920a",
+                "leftValue": "={{ $json.status.value }}",
+                "rightValue": "late",
+                "operator": {
+                  "type": "string",
+                  "operation": "notEquals"
+                }
+              },
+              {
+                "id": "b1e7981a-631d-41af-a782-c706b132d084",
+                "leftValue": "={{ $json.sla_due_at }}",
+                "rightValue": "={{ $now.plus({ minutes: Number($env.HELPDESK_SLA_WARNING_MINUTES) }).toISO() }}",
+                "operator": {
+                  "type": "dateTime",
+                  "operation": "before"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.filter",
+        "typeVersion": 2.4,
+        "position": [
+          400,
+          0
+        ],
+        "id": "13e07336-4dcf-4237-aa8e-074760ff59b2",
+        "name": "Filter Tickets Near SLA"
+      },
+      {
+        "parameters": {
+          "fromEmail": "={{ $env.HELPDESK_MAIL_FROM }}",
+          "toEmail": "={{ $json.technician[0].value }}",
+          "subject": "=[SLA] Ticket {{ $json.reference }} à traiter",
+          "emailFormat": "text",
+          "text": "=Bonjour,\n\nLe ticket {{ $json.reference }} arrive à échéance ou l'a déjà dépassée.\n\nSujet : {{ $json.subject }}\nPriorité : {{ $json.priority?.value ?? 'non définie' }}\nÉchéance SLA : {{ DateTime.fromISO($json.sla_due_at).setZone('Europe/Paris').toFormat('dd/MM/yyyy HH:mm') }}\n\nMerci de le prendre en charge au plus vite.\n\nLe HelpDesk Northwind",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.emailSend",
+        "typeVersion": 2.1,
+        "position": [
+          624,
+          0
+        ],
+        "id": "5abba45d-13cd-49a2-a7ad-02b9e200531a",
+        "name": "Notify Technician SLA",
+        "webhookId": "4597346b-fb80-4c92-bf16-32ccfa0efc87",
+        "credentials": {
+          "smtp": {
+            "id": "LLHclerdL8F0dsiL",
+            "name": "SMTP account"
+          }
+        },
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "authentication": "databaseToken",
+          "operation": "update",
+          "tableId": 867,
+          "rowId": "={{ $('Filter Tickets Near SLA').item.json.id }}",
+          "fieldsUi": {
+            "fieldValues": [
+              {
+                "fieldId": 8112,
+                "fieldValue": "late"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.baserow",
+        "typeVersion": 1.1,
+        "position": [
+          848,
+          0
+        ],
+        "id": "c377a86d-1fb8-48c4-8cdd-baa96a4f31a0",
+        "name": "Update Ticket Status Late",
+        "retryOnFail": true,
+        "waitBetweenTries": 2000,
+        "credentials": {
+          "baserowTokenApi": {
+            "id": "j7TuYD7Q49BS1sK2",
+            "name": "Baserow Northwind"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "authentication": "databaseToken",
+          "operation": "create",
+          "tableId": 869,
+          "fieldsUi": {
+            "fieldValues": [
+              {
+                "fieldId": 8128,
+                "fieldValue": "={{ $('Filter Tickets Near SLA').item.json.id }}"
+              },
+              {
+                "fieldId": 8130,
+                "fieldValue": "sla_reminder"
+              },
+              {
+                "fieldId": 8132,
+                "fieldValue": "success"
+              },
+              {
+                "fieldId": 8131,
+                "fieldValue": "={{ JSON.stringify({ reference: $('Filter Tickets Near SLA').item.json.reference, technician: $('Filter Tickets Near SLA').item.json.technician[0].value, sla_due_at: $('Filter Tickets Near SLA').item.json.sla_due_at, new_status: \"late\" }) }}"
+              }
+            ]
+          }
+        },
+        "type": "n8n-nodes-base.baserow",
+        "typeVersion": 1.1,
+        "position": [
+          1024,
+          0
+        ],
+        "id": "1197cf6d-dd83-4b8e-beb0-bcb78386a8d9",
+        "name": "Log SLA Reminder",
+        "retryOnFail": true,
+        "waitBetweenTries": 2000,
+        "credentials": {
+          "baserowTokenApi": {
+            "id": "j7TuYD7Q49BS1sK2",
+            "name": "Baserow Northwind"
+          }
+        }
+      }
+    ],
+    "connections": {
+      "Trigger Hourly SLA Check": {
+        "main": [
+          [
+            {
+              "node": "Fetch Open Tickets",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Fetch Open Tickets": {
+        "main": [
+          [
+            {
+              "node": "Filter Tickets Near SLA",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Filter Tickets Near SLA": {
+        "main": [
+          [
+            {
+              "node": "Notify Technician SLA",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Notify Technician SLA": {
+        "main": [
+          [
+            {
+              "node": "Update Ticket Status Late",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Update Ticket Status Late": {
+        "main": [
+          [
+            {
+              "node": "Log SLA Reminder",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": {
+      "templateCredsSetupCompleted": true
+    },
+    "nodeGroups": [],
+    "pinData": {},
+    "versionId": "71ea560d-3fae-4d3b-a089-afbce9f8e467",
+    "activeVersionId": null,
+    "versionCounter": 95,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-12-11T17:45:08.204Z",
+        "createdAt": "2026-12-11T17:45:08.204Z",
+        "role": "workflow:owner",
+        "workflowId": "5wpeEWRwtdYJSHFw",
+        "projectId": "Y0vLGRJRbsMFKeNg",
+        "project": {
+          "updatedAt": "2026-10-21T09:13:05.056Z",
+          "createdAt": "2026-10-21T09:11:24.045Z",
+          "id": "Y0vLGRJRbsMFKeNg",
+          "name": "Lytween Victoire <rosves99@gmail.com>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "22fd9ea9-299f-4685-832c-b4044016592f"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": null,
+      "description": null
+    }
+  }
+]
