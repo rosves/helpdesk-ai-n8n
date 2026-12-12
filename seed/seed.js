@@ -60,6 +60,15 @@ const SCHEMA = {
     { name: "details", type: "long_text" },
     { name: "outcome", type: "single_select", select_options: opts("success", "failure") },
   ],
+  Reports: [
+    { name: "week", type: "text" },
+    { name: "period_start", type: "date" },
+    { name: "period_end", type: "date" },
+    { name: "total_tickets", type: "number", number_decimal_places: 0 },
+    { name: "summary", type: "long_text" },
+    { name: "stats", type: "long_text" },
+    { name: "created_at", type: "created_on", date_include_time: true },
+  ],
 };
 
 // requête POST sans token (connexion / création de compte)
