@@ -56,7 +56,7 @@ const SCHEMA = {
     { name: "log_id", type: "autonumber" },
     { name: "timestamp", type: "created_on", date_include_time: true },
     { name: "ticket", type: "link_row", link_to: "Tickets" },
-    { name: "action", type: "single_select", select_options: opts("triaged", "reply_drafted", "reply_sent", "ai_error", "sla_reminder") },
+    { name: "action", type: "single_select", select_options: opts("triaged", "reply_drafted", "reply_sent", "ai_error", "sla_reminder", "workflow_error") },
     { name: "details", type: "long_text" },
     { name: "outcome", type: "single_select", select_options: opts("success", "failure") },
   ],
