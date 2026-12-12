@@ -1,0 +1,1127 @@
+{
+  "name": "W1-Triage-Ticket",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Demande au support IT",
+        "formDescription": "Décrivez votre problème, le service IT vous répond rapidement.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "subject",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "description",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "urgency",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "low"
+                  },
+                  {
+                    "option": "medium"
+                  },
+                  {
+                    "option": "high"
+                  },
+                  {
+                    "option": "critical"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        48
+      ],
+      "id": "2ad2a269-7e08-49d3-9843-d65d4e2db76f",
+      "name": "Receive-TicketForm",
+      "webhookId": "dfd974b6-47eb-46f7-aa71-139592f22b25"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c102976e-4231-483c-91bf-74992bcc2246",
+              "name": "email",
+              "value": "={{ $json.email.trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "71c80591-28d4-4c42-a627-3ea0a39fe598",
+              "name": "subject",
+              "value": "={{ $json.subject.trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "67a7d995-1aca-4717-90ef-b781432012b0",
+              "name": "description",
+              "value": "={{ $json.description }}",
+              "type": "string"
+            },
+            {
+              "id": "3167f363-e541-4f90-8218-2b627c82953a",
+              "name": "urgency",
+              "value": "={{ $json.urgency }}",
+              "type": "string"
+            },
+            {
+              "id": "3cb74bc1-c4d2-4ef2-a016-7eb3e6215dcd",
+              "name": "reference",
+              "value": "=TCK-{{ $now.toFormat('yyyyMMdd') }}-{{ $execution.id }}",
+              "type": "string"
+            },
+            {
+              "id": "89c04094-576d-4c6f-bfe7-f0040ee24d97",
+              "name": "received_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "e470fd5c-0e81-4d6b-a3c7-a6b6bd961710",
+              "name": "day",
+              "value": "={{ $now.toFormat('yyyy-MM-dd') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        48
+      ],
+      "id": "1103047d-5375-4592-b3ec-78f38a3a957a",
+      "name": "Normalize-Request"
+    },
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "tableId": 813,
+        "limit": 1,
+        "additionalOptions": {
+          "filters": {
+            "fields": [
+              {
+                "field": 7566,
+                "value": "={{ $json.email }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        48
+      ],
+      "id": "c8238214-5e08-469c-aa18-d944a401b49e",
+      "name": "Fetch-Collaborator",
+      "alwaysOutputData": true,
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "GyMOmkiX3erugUoN",
+          "name": "Baserow Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "tableId": 816,
+        "returnAll": true,
+        "additionalOptions": {
+          "filters": {
+            "fields": [
+              {
+                "field": 7586,
+                "value": "={{ $('Normalize-Request').first().json.subject }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        48
+      ],
+      "id": "12208266-c19d-4d12-a540-2906b717a9ea",
+      "name": "Fetch-ExistingTickets",
+      "alwaysOutputData": true,
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "GyMOmkiX3erugUoN",
+          "name": "Baserow Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "4eb836a4-d8f5-4b55-abd7-0bd443909f90",
+              "leftValue": "={{ $json.collaborator?.[0]?.value }}",
+              "rightValue": "={{ $('Normalize-Request').first().json.email }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "6b094020-c700-477a-ba47-4fa12455d999",
+              "leftValue": "={{ $json.created_at ? DateTime.fromISO($json.created_at).toFormat('yyyy-MM-dd') : '' }}",
+              "rightValue": "={{ $('Normalize-Request').first().json.day }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "61e810a5-b285-4007-b459-13450a74af87",
+              "leftValue": "={{ $json.status?.value }}",
+              "rightValue": "closed",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        48
+      ],
+      "id": "e4240399-2701-435b-8656-0f2ba94dc5e0",
+      "name": "Filter-SameDayOpenTicket",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "cbcc1dd9-19d3-48b3-bdf8-485c9a6abf73",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1120,
+        48
+      ],
+      "id": "69a424fb-7e99-49e7-a1ce-50e0db0d68af",
+      "name": "Check-DuplicateTicket"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1352,
+        424
+      ],
+      "id": "38ed3ba7-3b73-4155-8711-999f7113d7c8",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XBwVveVNnkoRKWOx",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Sujet : {{ $('Normalize-Request').first().json.subject }}\nUrgence déclarée : {{ $('Normalize-Request').first().json.urgency }}\nDescription :\n{{ $('Normalize-Request').first().json.description }}",
+        "hasOutputParser": true,
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Tu es l'assistant de triage du service informatique de Northwind Industries, une PME industrielle de 220 collaborateurs répartis sur deux sites.  Ta mission : analyser une demande envoyée par un collaborateur et la classer.  Catégories (champ \"category\") : - hardware   : matériel (poste, écran, imprimante, périphérique, commande de matériel) - access     : accès et identité (VPN, mot de passe, compte bloqué, droits sur une application) - software   : logiciels (installation, bug applicatif, licence) - network    : réseau (Wi-Fi, connexion internet, lenteur réseau, partage réseau) - onboarding : arrivée d'un nouveau collaborateur (création de compte, préparation de poste) - other      : tout ce qui ne rentre dans aucune catégorie ci-dessus  Priorités (champ \"priority\") : - P1 : blocage total d'un ou plusieurs collaborateurs, ou incident de sécurité - P2 : travail fortement dégradé, sans solution de contournement - P3 : gêne réelle mais un contournement existe - P4 : demande planifiable (commande, question, amélioration) L'urgence déclarée par le collaborateur est un indice, pas une vérité : base-toi sur les faits décrits.  Autres champs : - \"confidence\" : ta certitude sur la catégorie, entre 0 et 1. Si la demande est vague ou ambiguë, donne une valeur basse. - \"summary\" : résumé factuel de la demande en français, 280 caractères maximum. - \"required_skill\" : la compétence technicien nécessaire. Identique à la catégorie, sauf pour \"other\" où tu réponds \"none\". - \"needs_human_review\" : true si la demande touche à la sécurité, contient des données sensibles, est ambiguë ou sort du périmètre IT.  N'invente aucune information absente de la demande. Réponds uniquement avec l'objet JSON demandé, sans texte autour."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1344,
+        208
+      ],
+      "id": "8be080ed-c815-4401-9f8a-1e9b8afe1323",
+      "name": "Classify-Ticket",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"category\": {\n      \"type\": \"string\",\n      \"enum\": [\"hardware\", \"access\", \"software\", \"network\", \"onboarding\", \"other\"]\n    },\n    \"priority\": { \"type\": \"string\", \"enum\": [\"P1\", \"P2\", \"P3\", \"P4\"] },\n    \"confidence\": { \"type\": \"number\", \"minimum\": 0, \"maximum\": 1 },\n    \"summary\": { \"type\": \"string\", \"maxLength\": 280 },\n    \"required_skill\": {\n      \"type\": \"string\",\n      \"enum\": [\"hardware\", \"access\", \"software\", \"network\", \"onboarding\", \"none\"]\n    },\n    \"needs_human_review\": { \"type\": \"boolean\" }\n  },\n  \"required\": [\"category\", \"priority\", \"confidence\", \"summary\", \"required_skill\", \"needs_human_review\"],\n  \"additionalProperties\": false\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1480,
+        424
+      ],
+      "id": "3097dad0-e41a-4940-a13e-6f169ab31fa3",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "306bf7ff-e7ed-4f2c-91af-74d1159b8a46",
+              "leftValue": "={{ $json.output.confidence }}",
+              "rightValue": "={{ Number($env.HELPDESK_AI_CONFIDENCE_THRESHOLD) }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1696,
+        128
+      ],
+      "id": "626f3257-b2f3-410e-afb6-4da6e413dae2",
+      "name": "Check-AiConfidence"
+    },
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "tableId": 814,
+        "returnAll": true,
+        "additionalOptions": {
+          "filters": {
+            "fields": [
+              {
+                "field": 7581,
+                "value": "1"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        80
+      ],
+      "id": "c1410b2c-e843-48a7-9898-be009062b885",
+      "name": "Fetch-AvailableTechnicians",
+      "alwaysOutputData": true,
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "GyMOmkiX3erugUoN",
+          "name": "Baserow Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "f81c5ecb-4b9c-484c-a77d-1ccb58b99cd8",
+              "leftValue": "={{ ($json.skills || []).map(s => s.value) }}",
+              "rightValue": "={{ $('Classify-Ticket').first().json.output.required_skill }}",
+              "operator": {
+                "type": "array",
+                "operation": "contains",
+                "rightType": "any"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        2144,
+        80
+      ],
+      "id": "652c3943-76d2-4baa-80d8-5bcb39fcffee",
+      "name": "Filter-QualifiedTechnicians",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "open_tickets"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        2592,
+        80
+      ],
+      "id": "ca4d1f41-2fbb-4e51-bd5c-b65a0ca0babe",
+      "name": "Sort-ByWorkload"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        2816,
+        80
+      ],
+      "id": "86f7a7e8-8d89-4f14-95f7-703762e6d8c9",
+      "name": "Pick-Technician"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d52a4c86-e2cf-49b5-a439-b57d49014821",
+              "name": "category",
+              "value": "={{ $('Classify-Ticket').first().json.output.category }}",
+              "type": "string"
+            },
+            {
+              "id": "62420273-4040-48ea-8795-f3b794b069af",
+              "name": "priority",
+              "value": "={{ $('Classify-Ticket').first().json.output.priority }}",
+              "type": "string"
+            },
+            {
+              "id": "568e9577-1f19-4dd1-98b5-d1d397ed232d",
+              "name": "confidence",
+              "value": "={{ $('Classify-Ticket').first().json.output.confidence }}",
+              "type": "number"
+            },
+            {
+              "id": "316e7294-9079-43d9-943d-bb9583fe391f",
+              "name": "summary",
+              "value": "={{ $('Classify-Ticket').first().json.output.summary }}",
+              "type": "string"
+            },
+            {
+              "id": "ce45eb62-4954-4234-a499-74fd0fa4622e",
+              "name": "technician_id",
+              "value": "={{ $json.id ?? null }}",
+              "type": "number"
+            },
+            {
+              "id": "5ff85941-34da-4280-aa69-94b86f5253f8",
+              "name": "technician_email",
+              "value": "={{ $json.email ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "a868609a-9281-467a-a511-782522df5221",
+              "name": "technician_open_tickets",
+              "value": "={{ $json.open_tickets ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "40a66307-c61d-4b53-9871-cfdf562487f1",
+              "name": "needs_review",
+              "value": "={{ !$json.id || $('Classify-Ticket').first().json.output.needs_human_review }}",
+              "type": "boolean"
+            },
+            {
+              "id": "ef39540a-3c78-418e-8225-e2a66de73502",
+              "name": "ai_ok",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        3040,
+        80
+      ],
+      "id": "6fc439a1-a747-4751-8a59-07baa3e6357c",
+      "name": "Set-AiTriage"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2e51e7d0-8f23-49cc-8b54-70edfe54f4a9",
+              "name": "category",
+              "value": "={{ $env.HELPDESK_FALLBACK_CATEGORY }}",
+              "type": "string"
+            },
+            {
+              "id": "0cb5931f-03e9-42e0-be22-9e48e836a387",
+              "name": "priority",
+              "value": "={{ $env.HELPDESK_FALLBACK_PRIORITY }}",
+              "type": "string"
+            },
+            {
+              "id": "c5e36cbe-fc56-4abb-b732-b2791077f251",
+              "name": "confidence",
+              "value": "={{ $json.output?.confidence ?? null }}",
+              "type": "number"
+            },
+            {
+              "id": "d97ce547-7de0-46b1-a818-a24fbc4ffcf7",
+              "name": "summary",
+              "value": "={{ $json.output?.summary ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "d48dcaf0-8330-43b9-8724-142f7f91c90e",
+              "name": "technician_id",
+              "value": "={{ null }}",
+              "type": "number"
+            },
+            {
+              "id": "965144b4-34d8-4f6b-92e9-92ff3517885b",
+              "name": "technician_email",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "fea96123-1cd6-4aa2-9fcd-8d2d2425bb74",
+              "name": "technician_open_tickets",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "2a65e79e-99f5-484e-9852-5fe7f1abba77",
+              "name": "needs_review",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "facbb417-201a-4ffa-83c9-155907b15650",
+              "name": "ai_ok",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "d6f799b7-7687-43d2-86dc-2fe2ffee093c",
+              "name": "ai_error",
+              "value": "={{ $json.error?.message ?? $json.error ?? 'confidence below threshold' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1920,
+        304
+      ],
+      "id": "abfb4b6e-f380-44c7-b088-023363a68c1c",
+      "name": "Set-FallbackTriage"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_TICKETS }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  reference:   $('Normalize-Request').first().json.reference,\n  subject:     $('Normalize-Request').first().json.subject,\n  description: $('Normalize-Request').first().json.description,\n  category:    $json.category,\n  priority:    $json.priority,\n  status:      'new',\n  tags:        ($json.needs_review || !$('Fetch-Collaborator').first().json.id) ? [$env.HELPDESK_MANUAL_REVIEW_TAG] : [],\n  collaborator: $('Fetch-Collaborator').first().json.id ? [$('Fetch-Collaborator').first().json.id] : [],\n  technician:  $json.technician_id ? [$json.technician_id] : [],\n  sla_due_at:  $now.plus({ hours: Number($env['HELPDESK_SLA_HOURS_' + $json.priority]) }).toISO()\n} }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        3264,
+        208
+      ],
+      "id": "ce12d117-cfd2-40ce-8ea4-8d9ec31d4337",
+      "name": "Create-Ticket",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nUfzfrF7g3HX29JN",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "872ed26c-27f5-4d5f-81b7-961203686650",
+              "leftValue": "={{ $json.technician.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        3488,
+        208
+      ],
+      "id": "c8042f43-68a2-499a-a8e7-a627d02fe925",
+      "name": "Check-TechnicianAssigned"
+    },
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "operation": "update",
+        "tableId": 814,
+        "rowId": "={{ $json.technician[0].id }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": 7580,
+              "fieldValue": "={{ $('Set-AiTriage').first().json.technician_open_tickets + 1 }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        3712,
+        128
+      ],
+      "id": "095d253a-b932-4915-b45b-640b07fdc5e2",
+      "name": "Increment-OpenTickets",
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "GyMOmkiX3erugUoN",
+          "name": "Baserow Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "ded2201d-3067-4529-9c91-cd066a1a1c74",
+              "name": "open_tickets",
+              "value": "={{ Number($json.open_tickets ?? 0) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2368,
+        80
+      ],
+      "id": "f10bdf6e-a74e-4a87-8f0d-6fa4b9f7d0b8",
+      "name": "Normalize-Workload"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_AUDITLOG }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  const triage = $('Set-AiTriage').isExecuted ? $('Set-AiTriage').first().json : $('Set-FallbackTriage').first().json;\n  return {\n    ticket:  [$('Create-Ticket').first().json.id],\n    action:  triage.ai_ok ? 'triaged' : 'ai_error',\n    outcome: triage.ai_ok ? 'success' : 'failure',\n    details: JSON.stringify({\n      category:   triage.category,\n      priority:   triage.priority,\n      confidence: triage.confidence,\n      summary:    triage.summary,\n      success:    triage.ai_ok,\n      error:      triage.ai_error ?? null\n    })\n  };\n})() }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4160,
+        208
+      ],
+      "id": "150484bc-ffc0-4c43-b97c-02af0a12053d",
+      "name": "Log-AuditEntry",
+      "retryOnFail": false,
+      "maxTries": 3,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nUfzfrF7g3HX29JN",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "operation": "update",
+        "tableId": 816,
+        "rowId": "={{ $json.id }}",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": 7587,
+              "fieldValue": "={{ $('Normalize-Request').first().json.description }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        1408,
+        -96
+      ],
+      "id": "e2b10438-76eb-4f0c-b7f0-b384200f4b2e",
+      "name": "Update a row",
+      "executeOnce": true,
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "GyMOmkiX3erugUoN",
+          "name": "Baserow Token account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.HELPDESK_MAIL_FROM }}",
+        "toEmail": "={{ $('Create-Ticket').first().json.technician[0].value }}",
+        "subject": "={{ $('Create-Ticket').first().json.priority.value === 'P1' ? '[P1] URGENT - ' : '' }}Nouveau ticket {{ $('Create-Ticket').first().json.reference }}",
+        "emailFormat": "text",
+        "text": "=Un nouveau ticket vous est affecté.\n\nRéférence : {{ $('Create-Ticket').first().json.reference }}\nDemandeur : {{ $('Normalize-Request').first().json.email }}\nCatégorie : {{ $('Create-Ticket').first().json.category.value }}\nPriorité  : {{ $('Create-Ticket').first().json.priority.value }}\nÉchéance  : {{ DateTime.fromISO($('Create-Ticket').first().json.sla_due_at).toFormat('dd/MM/yyyy HH:mm') }}\n\nSujet : {{ $('Create-Ticket').first().json.subject }}\n\nDescription :\n{{ $('Create-Ticket').first().json.description }}\n\nRésumé IA : {{ $('Set-AiTriage').first().json.summary }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        3936,
+        128
+      ],
+      "id": "7780324f-4e68-4875-8b4c-2704e0d424f1",
+      "name": "Notify-Technician",
+      "webhookId": "16c60582-3369-4079-b437-efda99fba808",
+      "credentials": {
+        "smtp": {
+          "id": "Z3dxwt2bIcq2RoFP",
+          "name": "SMTP account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.HELPDESK_MAIL_FROM }}",
+        "toEmail": "={{ $('Normalize-Request').first().json.email }}",
+        "subject": "=Votre demande {{ $('Create-Ticket').first().json.reference }} a bien été reçue",
+        "emailFormat": "text",
+        "text": "=bonjour,\n\nVotre demande a bien été enregistrée par le service informatique.\n\nRéférence  : {{ $('Create-Ticket').first().json.reference }}\nCatégorie  : {{ $('Create-Ticket').first().json.category.value }}\nPriorité   : {{ $('Create-Ticket').first().json.priority.value }}\nTechnicien : {{ $('Create-Ticket').first().json.technician[0]?.value ?? \"en cours d'attribution\" }}\nDélai de prise en charge : {{ $env['HELPDESK_SLA_HOURS_' + $('Create-Ticket').first().json.priority.value] }} heures\n\nLe service IT de Northwind Industries",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        4384,
+        208
+      ],
+      "id": "776a6278-64bd-4ae4-8dbd-5cfc59cca7f2",
+      "name": "Notify-Requester",
+      "webhookId": "9db7f6fe-6d07-4100-a4b5-8c32824e542f",
+      "credentials": {
+        "smtp": {
+          "id": "Z3dxwt2bIcq2RoFP",
+          "name": "SMTP account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive-TicketForm": {
+      "main": [
+        [
+          {
+            "node": "Normalize-Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize-Request": {
+      "main": [
+        [
+          {
+            "node": "Fetch-Collaborator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch-Collaborator": {
+      "main": [
+        [
+          {
+            "node": "Fetch-ExistingTickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch-ExistingTickets": {
+      "main": [
+        [
+          {
+            "node": "Filter-SameDayOpenTicket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter-SameDayOpenTicket": {
+      "main": [
+        [
+          {
+            "node": "Check-DuplicateTicket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check-DuplicateTicket": {
+      "main": [
+        [
+          {
+            "node": "Update a row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classify-Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify-Ticket",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Classify-Ticket",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify-Ticket": {
+      "main": [
+        [
+          {
+            "node": "Check-AiConfidence",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set-FallbackTriage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check-AiConfidence": {
+      "main": [
+        [
+          {
+            "node": "Fetch-AvailableTechnicians",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set-FallbackTriage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch-AvailableTechnicians": {
+      "main": [
+        [
+          {
+            "node": "Filter-QualifiedTechnicians",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter-QualifiedTechnicians": {
+      "main": [
+        [
+          {
+            "node": "Normalize-Workload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort-ByWorkload": {
+      "main": [
+        [
+          {
+            "node": "Pick-Technician",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick-Technician": {
+      "main": [
+        [
+          {
+            "node": "Set-AiTriage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set-AiTriage": {
+      "main": [
+        [
+          {
+            "node": "Create-Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set-FallbackTriage": {
+      "main": [
+        [
+          {
+            "node": "Create-Ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create-Ticket": {
+      "main": [
+        [
+          {
+            "node": "Check-TechnicianAssigned",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check-TechnicianAssigned": {
+      "main": [
+        [
+          {
+            "node": "Increment-OpenTickets",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log-AuditEntry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize-Workload": {
+      "main": [
+        [
+          {
+            "node": "Sort-ByWorkload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Increment-OpenTickets": {
+      "main": [
+        [
+          {
+            "node": "Notify-Technician",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify-Technician": {
+      "main": [
+        [
+          {
+            "node": "Log-AuditEntry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log-AuditEntry": {
+      "main": [
+        [
+          {
+            "node": "Notify-Requester",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "49cdc545-ea16-4944-be48-aa1b820f93d4",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "2dde3bb060cfd04c1c8613993d4770cb0e77114f1a7dfe8d60e1b9d604efc114"
+  },
+  "nodeGroups": [],
+  "id": "HEexWShqijQbP3vg",
+  "tags": []
+}
