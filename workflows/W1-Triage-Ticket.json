@@ -117,70 +117,6 @@
     },
     {
       "parameters": {
-        "authentication": "databaseToken",
-        "tableId": 813,
-        "limit": 1,
-        "additionalOptions": {
-          "filters": {
-            "fields": [
-              {
-                "field": 7566,
-                "value": "={{ $json.email }}"
-              }
-            ]
-          }
-        }
-      },
-      "type": "n8n-nodes-base.baserow",
-      "typeVersion": 1.1,
-      "position": [
-        448,
-        48
-      ],
-      "id": "c8238214-5e08-469c-aa18-d944a401b49e",
-      "name": "Fetch-Collaborator",
-      "alwaysOutputData": true,
-      "credentials": {
-        "baserowTokenApi": {
-          "id": "GyMOmkiX3erugUoN",
-          "name": "Baserow Token account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "authentication": "databaseToken",
-        "tableId": 816,
-        "returnAll": true,
-        "additionalOptions": {
-          "filters": {
-            "fields": [
-              {
-                "field": 7586,
-                "value": "={{ $('Normalize-Request').first().json.subject }}"
-              }
-            ]
-          }
-        }
-      },
-      "type": "n8n-nodes-base.baserow",
-      "typeVersion": 1.1,
-      "position": [
-        672,
-        48
-      ],
-      "id": "12208266-c19d-4d12-a540-2906b717a9ea",
-      "name": "Fetch-ExistingTickets",
-      "alwaysOutputData": true,
-      "credentials": {
-        "baserowTokenApi": {
-          "id": "GyMOmkiX3erugUoN",
-          "name": "Baserow Token account"
-        }
-      }
-    },
-    {
-      "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
@@ -224,7 +160,7 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.4,
       "position": [
-        896,
+        1344,
         48
       ],
       "id": "e4240399-2701-435b-8656-0f2ba94dc5e0",
@@ -259,33 +195,11 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1120,
+        1568,
         48
       ],
       "id": "69a424fb-7e99-49e7-a1ce-50e0db0d68af",
       "name": "Check-DuplicateTicket"
-    },
-    {
-      "parameters": {
-        "modelName": "models/gemini-3.5-flash-lite",
-        "options": {
-          "temperature": 0
-        }
-      },
-      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
-      "typeVersion": 1.2,
-      "position": [
-        1352,
-        424
-      ],
-      "id": "38ed3ba7-3b73-4155-8711-999f7113d7c8",
-      "name": "Google Gemini Chat Model",
-      "credentials": {
-        "googlePalmApi": {
-          "id": "XBwVveVNnkoRKWOx",
-          "name": "Google Gemini(PaLM) Api account"
-        }
-      }
     },
     {
       "parameters": {
@@ -304,7 +218,7 @@
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        1344,
+        1792,
         208
       ],
       "id": "8be080ed-c815-4401-9f8a-1e9b8afe1323",
@@ -312,20 +226,6 @@
       "retryOnFail": true,
       "waitBetweenTries": 5000,
       "onError": "continueErrorOutput"
-    },
-    {
-      "parameters": {
-        "schemaType": "manual",
-        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"category\": {\n      \"type\": \"string\",\n      \"enum\": [\"hardware\", \"access\", \"software\", \"network\", \"onboarding\", \"other\"]\n    },\n    \"priority\": { \"type\": \"string\", \"enum\": [\"P1\", \"P2\", \"P3\", \"P4\"] },\n    \"confidence\": { \"type\": \"number\", \"minimum\": 0, \"maximum\": 1 },\n    \"summary\": { \"type\": \"string\", \"maxLength\": 280 },\n    \"required_skill\": {\n      \"type\": \"string\",\n      \"enum\": [\"hardware\", \"access\", \"software\", \"network\", \"onboarding\", \"none\"]\n    },\n    \"needs_human_review\": { \"type\": \"boolean\" }\n  },\n  \"required\": [\"category\", \"priority\", \"confidence\", \"summary\", \"required_skill\", \"needs_human_review\"],\n  \"additionalProperties\": false\n}"
-      },
-      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
-      "typeVersion": 1.3,
-      "position": [
-        1480,
-        424
-      ],
-      "id": "3097dad0-e41a-4940-a13e-6f169ab31fa3",
-      "name": "Structured Output Parser"
     },
     {
       "parameters": {
@@ -343,7 +243,7 @@
               "rightValue": "={{ Number($env.HELPDESK_AI_CONFIDENCE_THRESHOLD) }}",
               "operator": {
                 "type": "number",
-                "operation": "gt"
+                "operation": "gte"
               }
             }
           ],
@@ -354,43 +254,11 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        1696,
+        2144,
         128
       ],
       "id": "626f3257-b2f3-410e-afb6-4da6e413dae2",
       "name": "Check-AiConfidence"
-    },
-    {
-      "parameters": {
-        "authentication": "databaseToken",
-        "tableId": 814,
-        "returnAll": true,
-        "additionalOptions": {
-          "filters": {
-            "fields": [
-              {
-                "field": 7581,
-                "value": "1"
-              }
-            ]
-          }
-        }
-      },
-      "type": "n8n-nodes-base.baserow",
-      "typeVersion": 1.1,
-      "position": [
-        1920,
-        80
-      ],
-      "id": "c1410b2c-e843-48a7-9898-be009062b885",
-      "name": "Fetch-AvailableTechnicians",
-      "alwaysOutputData": true,
-      "credentials": {
-        "baserowTokenApi": {
-          "id": "GyMOmkiX3erugUoN",
-          "name": "Baserow Token account"
-        }
-      }
     },
     {
       "parameters": {
@@ -420,7 +288,7 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.4,
       "position": [
-        2144,
+        2688,
         80
       ],
       "id": "652c3943-76d2-4baa-80d8-5bcb39fcffee",
@@ -441,7 +309,7 @@
       "type": "n8n-nodes-base.sort",
       "typeVersion": 1,
       "position": [
-        2592,
+        3040,
         80
       ],
       "id": "ca4d1f41-2fbb-4e51-bd5c-b65a0ca0babe",
@@ -452,7 +320,7 @@
       "type": "n8n-nodes-base.limit",
       "typeVersion": 1,
       "position": [
-        2816,
+        3264,
         80
       ],
       "id": "86f7a7e8-8d89-4f14-95f7-703762e6d8c9",
@@ -523,7 +391,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        3040,
+        3488,
         80
       ],
       "id": "6fc439a1-a747-4751-8a59-07baa3e6357c",
@@ -600,7 +468,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        1920,
+        2368,
         304
       ],
       "id": "abfb4b6e-f380-44c7-b088-023363a68c1c",
@@ -620,8 +488,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        3264,
-        208
+        3712,
+        288
       ],
       "id": "ce12d117-cfd2-40ce-8ea4-8d9ec31d4337",
       "name": "Create-Ticket",
@@ -661,41 +529,11 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.4,
       "position": [
-        3488,
-        208
+        3936,
+        288
       ],
       "id": "c8042f43-68a2-499a-a8e7-a627d02fe925",
       "name": "Check-TechnicianAssigned"
-    },
-    {
-      "parameters": {
-        "authentication": "databaseToken",
-        "operation": "update",
-        "tableId": 814,
-        "rowId": "={{ $json.technician[0].id }}",
-        "fieldsUi": {
-          "fieldValues": [
-            {
-              "fieldId": 7580,
-              "fieldValue": "={{ $('Set-AiTriage').first().json.technician_open_tickets + 1 }}"
-            }
-          ]
-        }
-      },
-      "type": "n8n-nodes-base.baserow",
-      "typeVersion": 1.1,
-      "position": [
-        3712,
-        128
-      ],
-      "id": "095d253a-b932-4915-b45b-640b07fdc5e2",
-      "name": "Increment-OpenTickets",
-      "credentials": {
-        "baserowTokenApi": {
-          "id": "GyMOmkiX3erugUoN",
-          "name": "Baserow Token account"
-        }
-      }
     },
     {
       "parameters": {
@@ -715,7 +553,7 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.5,
       "position": [
-        2368,
+        2864,
         80
       ],
       "id": "f10bdf6e-a74e-4a87-8f0d-6fa4b9f7d0b8",
@@ -723,25 +561,150 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_AUDITLOG }}/?user_field_names=true",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_COLLABORATORS }}/?user_field_names=true&filter__email__equal={{ encodeURIComponent($json.email) }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ (() => {\n  const triage = $('Set-AiTriage').isExecuted ? $('Set-AiTriage').first().json : $('Set-FallbackTriage').first().json;\n  return {\n    ticket:  [$('Create-Ticket').first().json.id],\n    action:  triage.ai_ok ? 'triaged' : 'ai_error',\n    outcome: triage.ai_ok ? 'success' : 'failure',\n    details: JSON.stringify({\n      category:   triage.category,\n      priority:   triage.priority,\n      confidence: triage.confidence,\n      summary:    triage.summary,\n      success:    triage.ai_ok,\n      error:      triage.ai_error ?? null\n    })\n  };\n})() }}",
-        "options": {}
+        "options": {
+          "timeout": 10000
+        }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        4160,
-        208
+        480,
+        48
       ],
-      "id": "150484bc-ffc0-4c43-b97c-02af0a12053d",
-      "name": "Log-AuditEntry",
-      "retryOnFail": false,
-      "maxTries": 3,
+      "id": "3cc322cf-bec2-45f8-8c7c-f90f5b22c8b6",
+      "name": "Request-Collaborator",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nUfzfrF7g3HX29JN",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        704,
+        48
+      ],
+      "id": "4ea5b089-f93b-4398-b421-fe4b82876528",
+      "name": "Fetch-Collaborator",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_TICKETS }}/?user_field_names=true&size=200&filter__subject__equal={{ encodeURIComponent($('Normalize-Request').first().json.subject) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        928,
+        48
+      ],
+      "id": "9ab9deeb-a719-4a0b-8943-b5f6ab841d3b",
+      "name": "Request-ExistingTickets",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nUfzfrF7g3HX29JN",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        48
+      ],
+      "id": "57086d1f-b336-4997-aa21-6bf6d4d1d0e0",
+      "name": "Fetch-ExistingTickets",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_TECHNICIANS }}/?user_field_names=true&filter__available__boolean=1",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        2368,
+        80
+      ],
+      "id": "23cdce0a-bc2d-4f96-be79-8771fd823143",
+      "name": "Request-AvailableTechnicians",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "nUfzfrF7g3HX29JN",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        2528,
+        80
+      ],
+      "id": "ec799159-681b-471b-aad2-24ae376568be",
+      "name": "Fetch-AvailableTechnicians",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_TECHNICIANS }}/{{ $json.technician[0].id }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { open_tickets: $('Set-AiTriage').first().json.technician_open_tickets + 1 } }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        4192,
+        128
+      ],
+      "id": "e7d6c19e-9035-4633-9148-a233fc5da0fa",
+      "name": "Increment-OpenTickets",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
           "id": "nUfzfrF7g3HX29JN",
@@ -752,90 +715,338 @@
     },
     {
       "parameters": {
-        "authentication": "databaseToken",
-        "operation": "update",
-        "tableId": 816,
-        "rowId": "={{ $json.id }}",
-        "fieldsUi": {
-          "fieldValues": [
-            {
-              "fieldId": 7587,
-              "fieldValue": "={{ $('Normalize-Request').first().json.description }}"
-            }
-          ]
+        "method": "PATCH",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_TICKETS }}/{{ $json.id }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { description: $('Normalize-Request').first().json.description } }}",
+        "options": {
+          "timeout": 10000
         }
       },
-      "type": "n8n-nodes-base.baserow",
-      "typeVersion": 1.1,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
       "position": [
-        1408,
-        -96
+        1776,
+        32
       ],
-      "id": "e2b10438-76eb-4f0c-b7f0-b384200f4b2e",
-      "name": "Update a row",
+      "id": "59d05d7b-4a58-4af5-9d86-a972fdd4ee57",
+      "name": "Update-ExistingTicket",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
       "executeOnce": true,
       "credentials": {
-        "baserowTokenApi": {
-          "id": "GyMOmkiX3erugUoN",
-          "name": "Baserow Token account"
+        "httpHeaderAuth": {
+          "id": "nUfzfrF7g3HX29JN",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "5TXE5Qf5TLTpBEez",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/5TXE5Qf5TLTpBEez",
+          "cachedResultName": "Log-AuditEntry"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Create-Ticket').first().json.id }}",
+            "action": "={{ ($('Set-AiTriage').isExecuted ? $('Set-AiTriage') : $('Set-FallbackTriage')).first().json.ai_ok ? 'triaged' : 'ai_error' }}",
+            "outcome": "={{ ($('Set-AiTriage').isExecuted ? $('Set-AiTriage') : $('Set-FallbackTriage')).first().json.ai_ok ? 'success' : 'failure' }}",
+            "details": "={{ (() => { const t = ($('Set-AiTriage').isExecuted ? $('Set-AiTriage') : $('Set-FallbackTriage')).first().json; return { category: t.category, priority: t.priority, confidence: t.confidence, summary: t.summary, success: t.ai_ok, error: t.ai_error ?? null }; })() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        5056,
+        128
+      ],
+      "id": "9434d9ca-4870-4504-b2a3-8b05c6a74f6c",
+      "name": "Log-Triage",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "xQ2xWGuGD3lrsyDM",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/xQ2xWGuGD3lrsyDM",
+          "cachedResultName": "Send-Notification"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "to": "={{ $('Create-Ticket').first().json.technician[0].value }}",
+            "subject": "={{ $('Create-Ticket').first().json.priority.value === 'P1' ? '[P1] URGENT - ' : '' }}Nouveau ticket {{ $('Create-Ticket').first().json.reference }}",
+            "body": "={{ [\n  'Un nouveau ticket vous est affecté.',\n  '',\n  'Référence : ' + $('Create-Ticket').first().json.reference,\n  'Demandeur : ' + $('Normalize-Request').first().json.email,\n  'Catégorie : ' + $('Create-Ticket').first().json.category.value,\n  'Priorité  : ' + $('Create-Ticket').first().json.priority.value,\n  'Échéance  : ' + DateTime.fromISO($('Create-Ticket').first().json.sla_due_at).toFormat('dd/MM/yyyy HH:mm'),\n  '',\n  'Sujet : ' + $('Create-Ticket').first().json.subject,\n  '',\n  'Description : ' + $('Create-Ticket').first().json.description,\n  '',\n  'Résumé IA : ' + $('Set-AiTriage').first().json.summary\n].join(String.fromCharCode(10)) }}",
+            "ticket_id": "={{ $('Create-Ticket').first().json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "to",
+              "displayName": "to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4528,
+        128
+      ],
+      "id": "d0138ed3-3151-4693-b1ce-a23cb1b1c661",
+      "name": "Notify-Technician",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "xQ2xWGuGD3lrsyDM",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/xQ2xWGuGD3lrsyDM",
+          "cachedResultName": "Send-Notification"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "to": "={{ $('Normalize-Request').first().json.email }}",
+            "subject": "=Votre demande {{ $('Create-Ticket').first().json.reference }} a bien été reçue",
+            "body": "=Bonjour,\n\nVotre demande a bien été enregistrée par le service informatique.\n\nRéférence  : {{ $('Create-Ticket').first().json.reference }}\nCatégorie  : {{ $('Create-Ticket').first().json.category.value }}\nPriorité   : {{ $('Create-Ticket').first().json.priority.value }}\nTechnicien : {{ $('Create-Ticket').first().json.technician[0]?.value ?? \"en cours d'attribution\" }}\nDélai de prise en charge : {{ $env['HELPDESK_SLA_HOURS_' + $('Create-Ticket').first().json.priority.value] }} heures\n\nLe service IT de Northwind Industries",
+            "ticket_id": "={{ $('Create-Ticket').first().json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "to",
+              "displayName": "to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        5328,
+        304
+      ],
+      "id": "dfe05469-e438-484b-9a15-2437dda1c44c",
+      "name": "Notify-Requester",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "lkVrcVbsJGgMWfKL",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/lkVrcVbsJGgMWfKL",
+          "cachedResultName": "W2-Draft-Reply"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Create-Ticket').first().json.id }}"
+          },
+          "matchingColumns": [
+            "ticket_id"
+          ],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        4800,
+        128
+      ],
+      "id": "e6864499-a421-4f48-a291-5277f732aded",
+      "name": "Start-DraftReply",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1808,
+        432
+      ],
+      "id": "38ed3ba7-3b73-4155-8711-999f7113d7c8",
+      "name": "Use-GeminiModel",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "XBwVveVNnkoRKWOx",
+          "name": "Google Gemini(PaLM) Api account"
         }
       }
     },
     {
       "parameters": {
-        "fromEmail": "={{ $env.HELPDESK_MAIL_FROM }}",
-        "toEmail": "={{ $('Create-Ticket').first().json.technician[0].value }}",
-        "subject": "={{ $('Create-Ticket').first().json.priority.value === 'P1' ? '[P1] URGENT - ' : '' }}Nouveau ticket {{ $('Create-Ticket').first().json.reference }}",
-        "emailFormat": "text",
-        "text": "=Un nouveau ticket vous est affecté.\n\nRéférence : {{ $('Create-Ticket').first().json.reference }}\nDemandeur : {{ $('Normalize-Request').first().json.email }}\nCatégorie : {{ $('Create-Ticket').first().json.category.value }}\nPriorité  : {{ $('Create-Ticket').first().json.priority.value }}\nÉchéance  : {{ DateTime.fromISO($('Create-Ticket').first().json.sla_due_at).toFormat('dd/MM/yyyy HH:mm') }}\n\nSujet : {{ $('Create-Ticket').first().json.subject }}\n\nDescription :\n{{ $('Create-Ticket').first().json.description }}\n\nRésumé IA : {{ $('Set-AiTriage').first().json.summary }}",
-        "options": {
-          "appendAttribution": false
-        }
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"category\": {\n      \"type\": \"string\",\n      \"enum\": [\"hardware\", \"access\", \"software\", \"network\", \"onboarding\", \"other\"]\n    },\n    \"priority\": { \"type\": \"string\", \"enum\": [\"P1\", \"P2\", \"P3\", \"P4\"] },\n    \"confidence\": { \"type\": \"number\", \"minimum\": 0, \"maximum\": 1 },\n    \"summary\": { \"type\": \"string\", \"maxLength\": 280 },\n    \"required_skill\": {\n      \"type\": \"string\",\n      \"enum\": [\"hardware\", \"access\", \"software\", \"network\", \"onboarding\", \"none\"]\n    },\n    \"needs_human_review\": { \"type\": \"boolean\" }\n  },\n  \"required\": [\"category\", \"priority\", \"confidence\", \"summary\", \"required_skill\", \"needs_human_review\"],\n  \"additionalProperties\": false\n}"
       },
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2.1,
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
       "position": [
-        3936,
-        128
+        1936,
+        432
       ],
-      "id": "7780324f-4e68-4875-8b4c-2704e0d424f1",
-      "name": "Notify-Technician",
-      "webhookId": "16c60582-3369-4079-b437-efda99fba808",
-      "credentials": {
-        "smtp": {
-          "id": "Z3dxwt2bIcq2RoFP",
-          "name": "SMTP account"
-        }
-      },
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "fromEmail": "={{ $env.HELPDESK_MAIL_FROM }}",
-        "toEmail": "={{ $('Normalize-Request').first().json.email }}",
-        "subject": "=Votre demande {{ $('Create-Ticket').first().json.reference }} a bien été reçue",
-        "emailFormat": "text",
-        "text": "=bonjour,\n\nVotre demande a bien été enregistrée par le service informatique.\n\nRéférence  : {{ $('Create-Ticket').first().json.reference }}\nCatégorie  : {{ $('Create-Ticket').first().json.category.value }}\nPriorité   : {{ $('Create-Ticket').first().json.priority.value }}\nTechnicien : {{ $('Create-Ticket').first().json.technician[0]?.value ?? \"en cours d'attribution\" }}\nDélai de prise en charge : {{ $env['HELPDESK_SLA_HOURS_' + $('Create-Ticket').first().json.priority.value] }} heures\n\nLe service IT de Northwind Industries",
-        "options": {
-          "appendAttribution": false
-        }
-      },
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2.1,
-      "position": [
-        4384,
-        208
-      ],
-      "id": "776a6278-64bd-4ae4-8dbd-5cfc59cca7f2",
-      "name": "Notify-Requester",
-      "webhookId": "9db7f6fe-6d07-4100-a4b5-8c32824e542f",
-      "credentials": {
-        "smtp": {
-          "id": "Z3dxwt2bIcq2RoFP",
-          "name": "SMTP account"
-        }
-      },
-      "onError": "continueRegularOutput"
+      "id": "3097dad0-e41a-4940-a13e-6f169ab31fa3",
+      "name": "Parse-TriageOutput"
     }
   ],
   "pinData": {},
@@ -855,29 +1066,7 @@
       "main": [
         [
           {
-            "node": "Fetch-Collaborator",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Fetch-Collaborator": {
-      "main": [
-        [
-          {
-            "node": "Fetch-ExistingTickets",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Fetch-ExistingTickets": {
-      "main": [
-        [
-          {
-            "node": "Filter-SameDayOpenTicket",
+            "node": "Request-Collaborator",
             "type": "main",
             "index": 0
           }
@@ -899,7 +1088,7 @@
       "main": [
         [
           {
-            "node": "Update a row",
+            "node": "Update-ExistingTicket",
             "type": "main",
             "index": 0
           }
@@ -908,28 +1097,6 @@
           {
             "node": "Classify-Ticket",
             "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Google Gemini Chat Model": {
-      "ai_languageModel": [
-        [
-          {
-            "node": "Classify-Ticket",
-            "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Structured Output Parser": {
-      "ai_outputParser": [
-        [
-          {
-            "node": "Classify-Ticket",
-            "type": "ai_outputParser",
             "index": 0
           }
         ]
@@ -957,7 +1124,7 @@
       "main": [
         [
           {
-            "node": "Fetch-AvailableTechnicians",
+            "node": "Request-AvailableTechnicians",
             "type": "main",
             "index": 0
           }
@@ -965,17 +1132,6 @@
         [
           {
             "node": "Set-FallbackTriage",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Fetch-AvailableTechnicians": {
-      "main": [
-        [
-          {
-            "node": "Filter-QualifiedTechnicians",
             "type": "main",
             "index": 0
           }
@@ -1059,7 +1215,7 @@
         ],
         [
           {
-            "node": "Log-AuditEntry",
+            "node": "Notify-Requester",
             "type": "main",
             "index": 0
           }
@@ -1077,6 +1233,72 @@
         ]
       ]
     },
+    "Request-Collaborator": {
+      "main": [
+        [
+          {
+            "node": "Fetch-Collaborator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch-Collaborator": {
+      "main": [
+        [
+          {
+            "node": "Request-ExistingTickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request-ExistingTickets": {
+      "main": [
+        [
+          {
+            "node": "Fetch-ExistingTickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch-ExistingTickets": {
+      "main": [
+        [
+          {
+            "node": "Filter-SameDayOpenTicket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request-AvailableTechnicians": {
+      "main": [
+        [
+          {
+            "node": "Fetch-AvailableTechnicians",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch-AvailableTechnicians": {
+      "main": [
+        [
+          {
+            "node": "Filter-QualifiedTechnicians",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Increment-OpenTickets": {
       "main": [
         [
@@ -1088,18 +1310,7 @@
         ]
       ]
     },
-    "Notify-Technician": {
-      "main": [
-        [
-          {
-            "node": "Log-AuditEntry",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Log-AuditEntry": {
+    "Log-Triage": {
       "main": [
         [
           {
@@ -1109,14 +1320,62 @@
           }
         ]
       ]
+    },
+    "Notify-Technician": {
+      "main": [
+        [
+          {
+            "node": "Start-DraftReply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start-DraftReply": {
+      "main": [
+        [
+          {
+            "node": "Log-Triage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use-GeminiModel": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify-Ticket",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse-TriageOutput": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Classify-Ticket",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "P0EAc6OCYj52zbx8",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
   },
-  "versionId": "49cdc545-ea16-4944-be48-aa1b820f93d4",
+  "versionId": "0c3d6d35-5db4-48a6-9318-8781dbd59e6d",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "2dde3bb060cfd04c1c8613993d4770cb0e77114f1a7dfe8d60e1b9d604efc114"
