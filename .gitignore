@@ -1,3 +1,4 @@
 .env
 n8n/
 .DS_Store
+config/baserow.env
