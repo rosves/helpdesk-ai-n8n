@@ -1,0 +1,255 @@
+{
+  "name": "Handle-WorkflowError",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b9f0be8c-7d80-4b23-a70b-248eb539f916",
+      "name": "Receive-WorkflowError"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "workflow_name",
+              "value": "={{ $json.workflow.name }}",
+              "type": "string"
+            },
+            {
+              "id": "b2",
+              "name": "failed_node",
+              "value": "={{ $json.execution.lastNodeExecuted ?? 'unknown' }}",
+              "type": "string"
+            },
+            {
+              "id": "b3",
+              "name": "error_message",
+              "value": "={{ $json.execution.error?.message ?? 'unknown error' }}",
+              "type": "string"
+            },
+            {
+              "id": "b4",
+              "name": "execution_id",
+              "value": "={{ $json.execution.id ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "b5",
+              "name": "execution_url",
+              "value": "={{ $json.execution.url ?? '' }}",
+              "type": "string"
+            },
+            {
+              "id": "b6",
+              "name": "occurred_at",
+              "value": "={{ $now.setZone('Europe/Paris').toFormat('dd/MM/yyyy HH:mm:ss') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "id": "0d1c6d7a-0fcb-456d-a4ae-e21199a22443",
+      "name": "Build-ErrorDetails"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "5TXE5Qf5TLTpBEez",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/5TXE5Qf5TLTpBEez",
+          "cachedResultName": "Log-AuditEntry"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "workflow_error",
+            "outcome": "failure",
+            "details": "={{ { workflow: $json.workflow_name, node: $json.failed_node, error: $json.error_message, execution_id: $json.execution_id } }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        0
+      ],
+      "id": "4dc44c08-4290-4f3e-b0f4-91c2ae4616ca",
+      "name": "Log-WorkflowError"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "xQ2xWGuGD3lrsyDM",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/xQ2xWGuGD3lrsyDM",
+          "cachedResultName": "Send-Notification"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "to": "={{ $env.HELPDESK_ADMIN_EMAIL }}",
+            "subject": "=[ERREUR] {{ $('Build-ErrorDetails').item.json.workflow_name }}",
+            "body": "=Le workflow « {{ $('Build-ErrorDetails').item.json.workflow_name }} » a échoué.  Date : {{ $('Build-ErrorDetails').item.json.occurred_at }} Nœud en erreur : {{ $('Build-ErrorDetails').item.json.failed_node }} Message : {{ $('Build-ErrorDetails').item.json.error_message }}  Exécution : {{ $('Build-ErrorDetails').item.json.execution_url }}  L'erreur est aussi enregistrée dans AuditLog (log {{ $json.log_id ?? 'non écrit' }})."
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "to",
+              "displayName": "to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        0
+      ],
+      "id": "3a3f6836-7484-414a-918d-2da30d0ea34f",
+      "name": "Notify-Admin"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive-WorkflowError": {
+      "main": [
+        [
+          {
+            "node": "Build-ErrorDetails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build-ErrorDetails": {
+      "main": [
+        [
+          {
+            "node": "Log-WorkflowError",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log-WorkflowError": {
+      "main": [
+        [
+          {
+            "node": "Notify-Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "720cf257-c224-4aad-aaa9-0095acbb626a",
+  "meta": {
+    "instanceId": "7bf03f1ab9736dd6c1b30b97f5b9b77a9692aeec0e5c7c650cea248b3412c9d2"
+  },
+  "nodeGroups": [],
+  "id": "P0EAc6OCYj52zbx8",
+  "tags": []
+}
