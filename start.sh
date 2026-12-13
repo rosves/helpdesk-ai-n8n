@@ -13,7 +13,12 @@ echo "1/5 Démarrage des conteneurs..."
 docker compose up -d
 
 echo "2/5 Attente de Baserow (1 à 2 minutes la première fois)..."
-until curl -sf http://localhost/api/settings/ > /dev/null; do sleep 5; done
+tries=0
+until curl -sf http://localhost/api/settings/ > /dev/null; do
+  tries=$((tries+1))
+  if [ $tries -ge 60 ]; then echo "Baserow ne répond pas après 5 min. Vérifie PUBLIC_URL dans .env."; exit 1; fi
+  sleep 5
+done
 
 echo "3/5 Seed Baserow (tables, données, ids)..."
 node --env-file=.env seed/seed.js
@@ -26,7 +31,10 @@ echo "Si c'est le premier démarrage, crée ton compte sur http://localhost:5678
 read -r -p "Appuie sur Entrée quand c'est fait..."
 
 echo "5/5 Import des workflows..."
-docker compose exec -T n8n n8n import:workflow --separate --input=/workflows
+read -r -p "Importer les workflows ? (écrase ceux de n8n et dépublie tout) [o/N] " ans
+if [ "$ans" = "o" ]; then
+  MSYS_NO_PATHCONV=1 docker compose exec -T n8n n8n import:workflow --separate --input=/workflows
+fi
 
 echo "Terminé. Il reste à faire dans n8n :"
 echo "  - sélectionner les credentials (Baserow Northwind, Header Auth account, SMTP account, Gemini)"
