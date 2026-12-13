@@ -16,7 +16,7 @@ Tout tourne en local avec Docker Compose. Aucun service payant n'est utilisé.
 
 ## Prérequis
 
-- Docker et Docker Compose
+- Docker et Docker Compose 2.24 ou plus récent (vérifier avec `docker compose version`)
 - Node.js 20.6 ou plus récent (pour le script de seed)
 
 ## Installation
@@ -39,7 +39,7 @@ Tout tourne en local avec Docker Compose. Aucun service payant n'est utilisé.
    - lance le seed : compte admin, tables, données de test, et écrit les ids des tables dans `config/baserow.env` ;
    - redémarre n8n pour qu'il lise ces ids ;
    - fait une pause pour créer le compte n8n sur http://localhost:5678 (au premier démarrage) ;
-   - importe tous les workflows du dossier `workflows/` en gardant leurs ids.
+   - propose d'importer les workflows du dossier `workflows/` : répondre `o` au premier démarrage, Entrée ensuite.
 
    Sous Windows, lancer le script depuis **Git Bash**.
 
@@ -50,7 +50,7 @@ Tout tourne en local avec Docker Compose. Aucun service payant n'est utilisé.
    | `Baserow Northwind` | Baserow (Database Token) | Host `http://baserow` + database token Baserow |
    | `Header Auth account` | Header Auth | Name `Authorization`, Value `Token <database token>` |
    | `SMTP account` | SMTP | Host `mailpit`, port `1025`, SSL désactivé, user/password quelconques |
-   | Gemini | Google Gemini (PaLM) API | clé gratuite depuis Google AI Studio |
+   | `Google Gemini(PaLM) Api account` | Google Gemini (PaLM) API | clé gratuite depuis Google AI Studio |
 
    Le database token se crée dans Baserow : Settings → Database tokens, avec les 4 droits.
    Après l'import, ouvrir chaque nœud qui utilise un credential et le resélectionner.
