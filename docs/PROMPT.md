@@ -11,9 +11,9 @@ Toute modification d'un prompt passe par un commit (`feat(prompt): ...`) : ce fi
 | W2 | `Draft-Reply` | Rédiger un brouillon de réponse à partir de la base de connaissance | JSON (Structured Output Parser) | 0.2 |
 | W4 | `Write-ReportSummary` | Rédiger le rapport hebdomadaire à partir des chiffres clés | Texte libre | 0.3 |
 
-**Modèle commun** : Gemini 3.5 Flash Lite (`models/gemini-3.5-flash-lite`, free tier), recommandé par Google. Gemini 2.5 Flash a été écarté : il n'est plus disponible pour les nouvelles clés API (erreur 404). Une version stable est préférée aux versions *Preview*, qui peuvent changer sans préavis.
+**Modèle commun** : Gemini 3.5 Flash Lite (`models/gemini-3.5-flash-lite`, free tier), version stable recommandée par Google (Gemini 2.5 Flash n'est plus disponible pour les nouvelles clés API).
 
-**Robustesse commune** : *Retry On Fail* (3 essais, 5 s entre chaque) et *On Error : Continue (using error output)*. Un quota dépassé (429), une indisponibilité ou une réponse invalide part dans une branche de repli au lieu de faire planter le workflow, et l'échec est journalisé dans AuditLog (`ai_error`).
+**Température** : 0 pour la classification, qui doit être reproductible ; un peu plus pour les textes rédigés, dont le contenu reste imposé par le prompt.
 
 ### Chaîne LLM simple plutôt qu'agent
 
@@ -21,13 +21,6 @@ Les trois usages sont des **Basic LLM Chain**, et non des agents :
 - chaque tâche a une entrée connue et une sortie de forme fixe ;
 - aucune ne demande au modèle de **choisir dynamiquement** des outils : les données nécessaires (demande, articles, chiffres) sont récupérées **avant** l'appel par des nœuds n8n classiques ;
 - un agent ajouterait de la latence, de la consommation de quota et de l'imprévisibilité, sans bénéfice.
-
-### Température
-
-Plus elle est basse, plus la réponse est stable et reproductible.
-- **0 pour la classification** : la même demande doit toujours donner la même catégorie.
-- **0.2 pour le brouillon** : un peu de souplesse dans la formulation, mais le contenu reste contraint par les articles.
-- **0.3 pour le rapport** : un texte plus naturel, les chiffres restant imposés par le prompt.
 
 ---
 
@@ -37,7 +30,6 @@ Plus elle est basse, plus la réponse est stable et reproductible.
 |---|---|
 | Nœuds n8n | Basic LLM Chain `Classify-Ticket` + `Use-GeminiModel` + `Parse-TriageOutput` (Structured Output Parser) |
 | Température | 0 |
-| Repli | Échec de l'appel **ou** `confidence` < `HELPDESK_AI_CONFIDENCE_THRESHOLD` (0.6) → catégorie `other`, priorité `P3`, tag `manual_review`, pas d'affectation, log `ai_error` |
 
 ### Prompt système
 
@@ -106,11 +98,9 @@ Description :
 ```
 
 Choix notables :
-- `enum` sur `category`, `priority`, `required_skill` : le modèle ne peut pas inventer une valeur qui n'existe pas dans Baserow.
-- `required_skill` reprend exactement les options du champ `Technicians.skills`, plus `none` pour la catégorie `other` : c'est ce qui permet l'affectation automatique.
-- `minimum` / `maximum` sur `confidence` : bornes numériques exigées par le sujet.
-- `maxLength: 280` sur `summary` : contrainte du cahier des charges.
-- « L'urgence déclarée est un indice, pas une vérité » : un collaborateur coche souvent « critical » par réflexe ; c'est l'IA qui juge la priorité à partir des faits.
+- `enum` sur `category`, `priority` et `required_skill`, bornes sur `confidence`, `maxLength` sur `summary` : le modèle ne peut renvoyer que des valeurs valides pour Baserow et le cahier des charges.
+- `required_skill` reprend exactement les options de `Technicians.skills` (plus `none`) : c'est ce qui permet l'affectation automatique.
+- « L'urgence déclarée est un indice, pas une vérité » : c'est l'IA qui juge la priorité à partir des faits.
 
 ---
 
@@ -121,8 +111,6 @@ Choix notables :
 | Nœuds n8n | Basic LLM Chain `Draft-Reply` + Gemini + Structured Output Parser |
 | Température | 0.2 |
 | Contexte fourni | Les articles de la KnowledgeBase de **même catégorie** que le ticket, ou dont un **mot-clé** apparaît dans le sujet ou la description (sélectionnés dans `Prepare-DraftContext`, avant l'appel). `AUCUN ARTICLE` si rien ne correspond |
-| Repli | Échec de l'appel → log `ai_error`, pas de brouillon ; le technicien traite le ticket manuellement |
-| Garde-fou | Le brouillon est enregistré en `draft` et n'est **jamais** envoyé sans approbation humaine (formulaire de validation, nœud *Wait*) |
 
 ### Prompt système
 
@@ -167,9 +155,9 @@ Articles de la base de connaissance :
 ```
 
 Choix notables :
-- **Interdiction d'inventer** : exigence du sujet. Le modèle ne s'appuie que sur les articles fournis.
-- **`can_answer`** : le modèle signale lui-même qu'il n'a pas de quoi répondre, au lieu de produire une réponse approximative.
-- **`articles_used`** : traçabilité, journalisée dans AuditLog (`reply_drafted`). On sait sur quels articles repose chaque brouillon.
+- **Interdiction d'inventer** : le modèle ne s'appuie que sur les articles fournis (exigence du sujet).
+- **`can_answer`** : le modèle signale lui-même quand les articles ne suffisent pas, au lieu de produire une réponse approximative.
+- **`articles_used`** : on sait sur quels articles repose chaque brouillon (journalisé dans AuditLog).
 
 ---
 
@@ -180,7 +168,6 @@ Choix notables :
 | Nœuds n8n | Basic LLM Chain `Write-ReportSummary` + Gemini (sans parser : sortie texte) |
 | Température | 0.3 |
 | Contexte fourni | Les chiffres clés de la semaine, **calculés par n8n** avant l'appel (total, répartition par catégorie, priorité, statut, technicien, revues manuelles) |
-| Repli | Échec de l'appel → log `ai_error` ; le rapport est quand même enregistré et envoyé, avec un texte de remplacement et les chiffres clés |
 
 ### Prompt système
 
@@ -205,6 +192,5 @@ Chiffres clés (JSON) :
 ```
 
 Choix notables :
-- **Les chiffres sont calculés par n8n, pas par l'IA** : un modèle de langage compte mal. Il ne fait que **rédiger** à partir de chiffres exacts, ce qui évite les erreurs de calcul.
-- **Pas de Structured Output Parser** : la sortie est un texte libre destiné à un humain ; aucun nœud ne l'exploite ensuite.
-- **Le rapport part même si l'IA échoue** : les chiffres clés restent fiables, seul le résumé rédigé est remplacé.
+- **Les chiffres sont calculés par n8n, pas par l'IA** : un modèle de langage compte mal ; il ne fait que rédiger à partir de chiffres exacts.
+- **Pas de Structured Output Parser** : la sortie est un texte destiné à un humain, qu'aucun nœud n'exploite ensuite.
