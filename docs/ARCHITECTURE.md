@@ -7,6 +7,7 @@
 | Emplacement | Contenu | Versionné | Lu par |
 |---|---|---|---|
 | `config/helpdesk.env` | **Configuration métier** : seuil de confiance IA, délais SLA par priorité, valeurs de repli, adresse d'expéditeur | Oui, tel quel (aucun secret) | n8n, via `$env` |
+| `config/baserow.env` | **Ids des tables Baserow** (`BASEROW_TABLE_*`), différents sur chaque machine | Non : généré par le seed (ignoré par Git) | n8n, via `$env` |
 | `.env` | **Secrets d'infrastructure** : `N8N_ENCRYPTION_KEY`, mots de passe PostgreSQL, `SECRET_KEY` de Baserow, compte admin du seed | Non (seul `.env.example` l'est) | Docker Compose (`${...}`) et le script de seed |
 | **Credentials n8n** | **Secrets applicatifs** : clé API Gemini, accès Baserow, SMTP | Non, chiffrés dans la base de n8n | Les nœuds n8n uniquement |
 
@@ -25,7 +26,9 @@ On utilise donc les variables d'environnement du conteneur, lues avec `$env`. Ex
 **`compose.yml`, service `n8n` :**
 
 ```yaml
-    env_file: config/helpdesk.env               # uniquement la config métier, pas le .env
+    env_file:
+      - config/helpdesk.env                     # config métier
+      - config/baserow.env                      # ids des tables, écrits par le seed
     environment:
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false      # $env est bloqué par défaut depuis n8n 2.0
@@ -39,7 +42,7 @@ On utilise donc les variables d'environnement du conteneur, lues avec `$env`. Ex
 
 ### Moindre privilège
 
-Débloquer `$env` permet à n'importe quelle expression de lire **toutes** les variables du conteneur n8n. C'est pourquoi n8n ne charge que `config/helpdesk.env`, et non le `.env` complet. Les mots de passe de Baserow et de PostgreSQL ne sont donc jamais visibles depuis n8n.
+Débloquer `$env` permet à n'importe quelle expression de lire **toutes** les variables du conteneur n8n. C'est pourquoi n8n ne charge que `config/helpdesk.env` et `config/baserow.env` (aucun secret), et non le `.env` complet. Les mots de passe de Baserow et de PostgreSQL ne sont donc jamais visibles depuis n8n.
 
 Vérification :
 
@@ -70,14 +73,14 @@ Le contrat cache les détails de stockage aux workflows appelants (relations Bas
 
 ### `Log-AuditEntry`
 
-Écrit une ligne dans la table AuditLog. Appelé par W1, W2, W3 et le workflow d'erreur.
+Écrit une ligne dans la table AuditLog. Appelé par W1, W2, W3, W4 et le workflow d'erreur.
 
 **Entrées**
 
 | Nom | Type | Obligatoire | Valeurs / exemple |
 |---|---|---|---|
 | `ticket_id` | number | Non | `42`. Absent si l'erreur survient avant la création du ticket |
-| `action` | string | Oui | `triaged`, `reply_drafted`, `reply_sent`, `ai_error`, `sla_reminder` |
+| `action` | string | Oui | `triaged`, `reply_drafted`, `reply_sent`, `ai_error`, `sla_reminder`, `workflow_error` |
 | `details` | object | Oui | `{ "category": "access", "priority": "P2", "confidence": 0.92, "summary": "...", "success": true }` |
 | `outcome` | string | Oui | `success`, `failure` |
 
@@ -100,7 +103,7 @@ Le contrat cache les détails de stockage aux workflows appelants (relations Bas
 
 ### `Send-Notification`
 
-Envoie un e-mail via le SMTP configuré dans les Credentials. Appelé par W1, W2, W3 et W4.
+Envoie un e-mail via le SMTP configuré dans les Credentials. Appelé par W1, W2, W4 et le workflow d'erreur (W3 envoie ses mails directement).
 
 **Entrées**
 
@@ -144,16 +147,11 @@ Les trois appels à Gemini (W1, W2, W4) utilisent *Retry On Fail* (3 essais, 5 s
 
 **Problème** : l'aiguilleur Caddy de Baserow n'envoie les requêtes `/api/*` vers l'API que si le nom d'hôte est contenu dans `BASEROW_PUBLIC_URL` (`http://localhost`). n8n appelle Baserow sous le nom `baserow` : ses requêtes partent vers le frontend, qui répond 404.
 
-**Solution** : un seul nom valable pour le navigateur et pour n8n.
-
-```env
-# .env
-PUBLIC_URL=http://baserow.localhost
-```
+**Solution** : déclarer le nom `baserow` comme URL publique supplémentaire de Baserow.
 
 ```yaml
 # compose.yml, service baserow
-      - BASEROW_EXTRA_ALLOWED_HOSTS=baserow,localhost
+      - BASEROW_EXTRA_PUBLIC_URLS=http://baserow
 ```
 
-Interface sur http://baserow.localhost, credential n8n avec le host `http://baserow`.
+Interface sur http://localhost, credential n8n avec le host `http://baserow`.
