@@ -59,7 +59,7 @@ En production, on irait plus loin : coffre à secrets externe (Vault, AWS Secret
 
 ## Contrats des sous-workflows
 
-> **Statut : proposé par Elias, à valider par Dane** (responsable des sous-workflows).
+> Implémentés par Dane, conformément à ce contrat.
 
 Chaque sous-workflow :
 - démarre par un **Execute Workflow Trigger** en mode **Define Below** (entrées typées, pas de *pass-through*) ;
@@ -121,6 +121,20 @@ L'expéditeur n'est pas une entrée : il est lu dans `$env.HELPDESK_MAIL_FROM`.
 | `error` | string | Message d'erreur si `sent` vaut `false`, sinon vide |
 
 **Gestion d'erreur** : le nœud d'envoi est réglé sur *On Error : Continue*. Un mail raté ne doit jamais faire échouer le workflow appelant (un ticket déjà créé, par exemple) : l'échec est renvoyé dans `sent` / `error`, et l'appelant décide quoi en faire.
+
+---
+
+## Robustesse de l'IA
+
+Les trois appels à Gemini (W1, W2, W4) utilisent *Retry On Fail* (3 essais, 5 s) et *On Error : Continue (using error output)*. Un quota dépassé (429), une indisponibilité ou une réponse invalide part dans une branche de repli, et l'échec est journalisé dans AuditLog (`ai_error`).
+
+| Workflow | Repli si l'IA échoue |
+|---|---|
+| W1 | Catégorie `other`, priorité `P3`, tag `manual_review`, pas d'affectation automatique. Même traitement si `confidence` < `HELPDESK_AI_CONFIDENCE_THRESHOLD` |
+| W2 | Pas de brouillon : le technicien traite le ticket manuellement |
+| W4 | Le rapport est quand même enregistré et envoyé, avec un texte de remplacement et les chiffres clés |
+
+**Validation humaine (W2)** : le brouillon est enregistré en `draft` et n'est jamais envoyé au demandeur sans approbation d'un technicien (formulaire de validation, nœud *Wait*).
 
 ---
 
