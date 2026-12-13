@@ -30,24 +30,45 @@ Tout tourne en local avec Docker Compose. Aucun service payant n'est utilisé.
    openssl rand -hex 32
    ```
 
-2. **Démarrer la stack** :
+2. **Lancer le script de démarrage** :
    ```bash
-   docker compose up -d
+   bash start.sh
    ```
-   Baserow met une à deux minutes à démarrer la première fois.
+   Le script :
+   - démarre les conteneurs et attend que Baserow soit prêt (1 à 2 minutes la première fois) ;
+   - lance le seed : compte admin, tables, données de test, et écrit les ids des tables dans `config/baserow.env` ;
+   - redémarre n8n pour qu'il lise ces ids ;
+   - fait une pause pour créer le compte n8n sur http://localhost:5678 (au premier démarrage) ;
+   - importe tous les workflows du dossier `workflows/` en gardant leurs ids.
 
-3. **Initialiser la base Baserow** (tables + données de test) :
-   ```bash
-   node --env-file=.env seed/seed.js
-   ```
-   Le script crée le compte admin s'il n'existe pas encore, puis les tables et les données manquantes. Il peut être relancé sans créer de doublons.
+   Sous Windows, lancer le script depuis **Git Bash**.
+
+3. **Créer les credentials dans n8n** (Overview → Credentials) :
+
+   | Nom | Type | Réglages |
+   |---|---|---|
+   | `Baserow Northwind` | Baserow (Database Token) | Host `http://baserow` + database token Baserow |
+   | `Header Auth account` | Header Auth | Name `Authorization`, Value `Token <database token>` |
+   | `SMTP account` | SMTP | Host `mailpit`, port `1025`, SSL désactivé, user/password quelconques |
+   | Gemini | Google Gemini (PaLM) API | clé gratuite depuis Google AI Studio |
+
+   Le database token se crée dans Baserow : Settings → Database tokens, avec les 4 droits.
+   Après l'import, ouvrir chaque nœud qui utilise un credential et le resélectionner.
+
+4. **Publier les workflows, dans cet ordre** (les sous-workflows d'abord, sinon n8n refuse) :
+   1. `Log-AuditEntry`
+   2. `Send-Notification`
+   3. `Handle-WorkflowError`
+   4. `W1-Triage-Ticket`, `W2-Draft-Reply`, `W3-Sla-Reminders`, `W4-Weekly-Report`
 
 ## Structure du projet
 
 ```
 .
 ├── compose.yml      # services Docker (n8n, Baserow, Postgres, Mailpit)
+├── start.sh         # script de démarrage (stack, seed, import des workflows)
 ├── .env.example     # variables d'environnement à copier dans .env
+├── config/          # helpdesk.env (valeurs métier) + baserow.env (ids des tables, généré par le seed)
 ├── seed/            # script d'initialisation de Baserow + données de test
 ├── workflows/       # exports JSON des workflows n8n
 └── docs/            # documentation (architecture, prompts)
@@ -63,3 +84,4 @@ Le seed crée les tables suivantes dans Baserow :
 - **Tickets** : les demandes, liées à un collaborateur et à un technicien
 - **Replies** : les réponses proposées par l'IA, en attente de validation
 - **AuditLog** : l'historique des décisions prises par l'IA
+- **Reports** : les rapports hebdomadaires générés par W4
