@@ -56,9 +56,18 @@ const SCHEMA = {
     { name: "log_id", type: "autonumber" },
     { name: "timestamp", type: "created_on", date_include_time: true },
     { name: "ticket", type: "link_row", link_to: "Tickets" },
-    { name: "action", type: "single_select", select_options: opts("triaged", "reply_drafted", "reply_sent", "ai_error", "sla_reminder") },
+    { name: "action", type: "single_select", select_options: opts("triaged", "reply_drafted", "reply_sent", "ai_error", "sla_reminder", "workflow_error") },
     { name: "details", type: "long_text" },
     { name: "outcome", type: "single_select", select_options: opts("success", "failure") },
+  ],
+  Reports: [
+    { name: "week", type: "text" },
+    { name: "period_start", type: "date" },
+    { name: "period_end", type: "date" },
+    { name: "total_tickets", type: "number", number_decimal_places: 0 },
+    { name: "summary", type: "long_text" },
+    { name: "stats", type: "long_text" },
+    { name: "created_at", type: "created_on", date_include_time: true },
   ],
 };
 

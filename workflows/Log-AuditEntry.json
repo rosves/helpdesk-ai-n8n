@@ -1,0 +1,195 @@
+{
+  "name": "Log-AuditEntry",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "ticket_id",
+              "type": "number"
+            },
+            {
+              "name": "action"
+            },
+            {
+              "name": "outcome"
+            },
+            {
+              "name": "details",
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "435cc3db-e767-44be-9c08-4fb88ca07e63",
+      "name": "Receive-AuditEntry"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_AUDITLOG }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  ticket: $json.ticket_id ? [$json.ticket_id] : [],\n  action: $json.action,\n  outcome: $json.outcome,\n  details: JSON.stringify($json.details ?? {})\n} }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        464,
+        -112
+      ],
+      "id": "2b31a09f-9d59-4f74-beda-f9b52e28a82b",
+      "name": "Create-AuditRow",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pL2z3hOd1jDRqBKJ",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "log_id",
+              "value": "={{ $json.id ?? null }}",
+              "type": "number"
+            },
+            {
+              "id": "a2",
+              "name": "success",
+              "value": "={{ $json.id !== undefined }}",
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        672,
+        16
+      ],
+      "id": "57de4eb4-51c9-4e83-8ebf-22c3341ef5af",
+      "name": "Normalize-Output"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "84296ea5-3459-4802-9f32-e8eb5ceacf89",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "4fdc6979-d37d-493b-a344-cf669a3c91d2",
+              "leftValue": "={{ $json.outcome }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "9b54d641-a0e9-45e2-8a03-4de80becc4d7",
+      "name": "Check-RequiredInputs"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive-AuditEntry": {
+      "main": [
+        [
+          {
+            "node": "Check-RequiredInputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create-AuditRow": {
+      "main": [
+        [
+          {
+            "node": "Normalize-Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check-RequiredInputs": {
+      "main": [
+        [
+          {
+            "node": "Create-AuditRow",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize-Output",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "878b41d8-5d11-4a90-9890-15ba753be18f",
+  "meta": {
+    "instanceId": "7bf03f1ab9736dd6c1b30b97f5b9b77a9692aeec0e5c7c650cea248b3412c9d2"
+  },
+  "nodeGroups": [],
+  "id": "5TXE5Qf5TLTpBEez",
+  "tags": []
+}
