@@ -4,7 +4,10 @@ services:
     restart: unless-stopped
     ports:
       - "5678:5678"
-    env_file: config/helpdesk.env  
+    env_file:
+      - config/helpdesk.env
+      - path: config/baserow.env
+        required: false
     environment:
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false 

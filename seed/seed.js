@@ -1,3 +1,5 @@
+const fs = require("fs");
+const path = require("path");
 const DATA = require("./data");
 const BASEROW_URL = "http://localhost";
 const EMAIL = process.env.BASEROW_ADMIN_EMAIL;
@@ -172,6 +174,16 @@ async function ensureTables(token, databaseId) {
   return tableIds;
 }
 
+// écrit les ids des tables dans config/baserow.env, pour que n8n les lise avec $env
+function writeTableIds(tableIds) {
+  const lines = Object.entries(tableIds).map(
+    ([tableName, id]) => `BASEROW_TABLE_${tableName.toUpperCase()}=${id}`
+  );
+  const file = path.join(__dirname, "..", "config", "baserow.env");
+  fs.writeFileSync(file, lines.join("\n") + "\n");
+  console.log("Ids des tables écrits dans config/baserow.env");
+}
+
 // remplace link_to par l'id de la table cible
 function toBaserowField(field, tableIds) {
   if (field.type !== "link_row") return field;
@@ -261,6 +273,7 @@ async function main() {
   const workspaceId = await getWorkspace(token);
   const databaseId = await getDatabase(token, workspaceId);
   const tableIds = await ensureTables(token, databaseId);
+  writeTableIds(tableIds);
   await ensureFields(token, tableIds);
   await seedRows(token, tableIds);
   console.log("Seed OK");
