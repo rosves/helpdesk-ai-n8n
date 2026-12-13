@@ -28,6 +28,7 @@ services:
       - "443:443"
     environment:
       - BASEROW_PUBLIC_URL=${PUBLIC_URL}
+      - BASEROW_EXTRA_PUBLIC_URLS=http://baserow
       - SECRET_KEY=${SECRET_KEY}
       - DATABASE_HOST=baserow-db
       - DATABASE_PORT=5432
