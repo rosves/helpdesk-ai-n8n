@@ -1,0 +1,354 @@
+{
+  "name": "W3-Sla-Reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "databaseToken",
+        "tableId": "={{ $env.BASEROW_TABLE_TICKETS }}",
+        "returnAll": true,
+        "additionalOptions": {}
+      },
+      "type": "n8n-nodes-base.baserow",
+      "typeVersion": 1.1,
+      "position": [
+        176,
+        0
+      ],
+      "id": "8dfdba0c-6f14-4218-b878-dfca33e95e45",
+      "name": "Fetch-OpenTickets",
+      "retryOnFail": true,
+      "waitBetweenTries": 2001,
+      "credentials": {
+        "baserowTokenApi": {
+          "id": "j7TuYD7Q49BS1sK2",
+          "name": "Baserow Northwind"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "01a48e0f-abac-432e-b3e2-2c280ed8994b",
+              "leftValue": "={{ $json.status.value }}",
+              "rightValue": "closed",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "bb15a3ab-8cc6-4a7b-8172-c5c32494920a",
+              "leftValue": "={{ $json.status.value }}",
+              "rightValue": "late",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "b1e7981a-631d-41af-a782-c706b132d084",
+              "leftValue": "={{ $json.sla_due_at }}",
+              "rightValue": "={{ $now.plus({ minutes: Number($env.HELPDESK_SLA_WARNING_MINUTES) }).toISO() }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "before"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        400,
+        0
+      ],
+      "id": "13e07336-4dcf-4237-aa8e-074760ff59b2",
+      "name": "Filter-TicketsNearSla"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "471294dc-fcd4-424e-aaf7-4a81b2026182",
+      "name": "Schedule-SlaCheck"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.HELPDESK_MAIL_FROM }}",
+        "toEmail": "={{ $json.technician?.[0]?.value ?? $env.HELPDESK_ADMIN_EMAIL }}",
+        "subject": "=[SLA] Ticket {{ $json.reference }} à traiter",
+        "emailFormat": "text",
+        "text": "=Bonjour,\n\nLe ticket {{ $json.reference }} arrive à échéance ou l'a déjà dépassée.\n\nSujet : {{ $json.subject }}\nPriorité : {{ $json.priority?.value ?? 'non définie' }}\nÉchéance SLA : {{ DateTime.fromISO($json.sla_due_at).setZone('Europe/Paris').toFormat('dd/MM/yyyy HH:mm') }}\n\nMerci de le prendre en charge au plus vite.\n\nLe HelpDesk Northwind",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "5abba45d-13cd-49a2-a7ad-02b9e200531a",
+      "name": "Notify-Technician",
+      "webhookId": "4597346b-fb80-4c92-bf16-32ccfa0efc87",
+      "credentials": {
+        "smtp": {
+          "id": "LLHclerdL8F0dsiL",
+          "name": "SMTP account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b9d91a90-388f-419b-aceb-b58135c34a35",
+              "leftValue": "={{ $('Filter-TicketsNearSla').item.json.sla_due_at }}",
+              "rightValue": "={{ $now.toISO() }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "before"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        848,
+        0
+      ],
+      "id": "ff13bb1d-1658-4abd-be15-ac6b43165c21",
+      "name": "Check-SlaBreached"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "5TXE5Qf5TLTpBEez",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/5TXE5Qf5TLTpBEez",
+          "cachedResultName": "Log-AuditEntry"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ticket_id": "={{ $('Filter-TicketsNearSla').item.json.id }}",
+            "action": "sla_reminder",
+            "outcome": "={{ $('Notify-Technician').item.json.error ? 'failure' : 'success' }}",
+            "details": "={{ { reference: $('Filter-TicketsNearSla').item.json.reference, technician: $('Filter-TicketsNearSla').item.json.technician?.[0]?.value ?? null, sla_due_at: $('Filter-TicketsNearSla').item.json.sla_due_at, breached: DateTime.fromISO($('Filter-TicketsNearSla').item.json.sla_due_at) < $now, mail_error: $('Notify-Technician').item.json.error?.message ?? $('Notify-Technician').item.json.error ?? null } }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        1312,
+        -32
+      ],
+      "id": "15bce2cf-6e78-488e-a15a-a985a6178109",
+      "name": "Log-SlaReminder"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_TICKETS }}/{{ $('Filter-TicketsNearSla').item.json.id }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{ \"status\": \"late\" }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1024,
+        -96
+      ],
+      "id": "fe684758-5e38-4de5-86e4-3a600169b4be",
+      "name": "Update-TicketLate",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AYagRo2mZZLFuYip",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Fetch-OpenTickets": {
+      "main": [
+        [
+          {
+            "node": "Filter-TicketsNearSla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter-TicketsNearSla": {
+      "main": [
+        [
+          {
+            "node": "Notify-Technician",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule-SlaCheck": {
+      "main": [
+        [
+          {
+            "node": "Fetch-OpenTickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify-Technician": {
+      "main": [
+        [
+          {
+            "node": "Check-SlaBreached",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check-SlaBreached": {
+      "main": [
+        [
+          {
+            "node": "Update-TicketLate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log-SlaReminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update-TicketLate": {
+      "main": [
+        [
+          {
+            "node": "Log-SlaReminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "P0EAc6OCYj52zbx8",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "4e6779ae-9d95-4ef3-93c8-1fd295d5e646",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8e5d14eeda43a8c21ed77b002ccddcae7c49a4666225f69c54a23a225dde18d5"
+  },
+  "nodeGroups": [],
+  "id": "5wpeEWRwtdYJSHFw",
+  "tags": []
+}
