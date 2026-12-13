@@ -1,0 +1,723 @@
+{
+  "name": "W4-Weekly-Report",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                5
+              ],
+              "triggerAtHour": 17
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        112
+      ],
+      "id": "b4449ee8-322f-4b46-aad5-a72d82909df0",
+      "name": "Schedule-WeeklyReport"
+    },
+    {
+      "parameters": {
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_TICKETS }}/?user_field_names=true&size=200",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        224,
+        112
+      ],
+      "id": "990a9664-153c-4d81-9aad-c8956aaf1612",
+      "name": "Fetch-Tickets",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pL2z3hOd1jDRqBKJ",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "results",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        448,
+        112
+      ],
+      "id": "6eb3f9ff-878f-4d5e-bfdd-2163313ef9a2",
+      "name": "Split-Tickets",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f1",
+              "leftValue": "={{ $json.created_at }}",
+              "rightValue": "={{ $now.minus({ days: 7 }).toISO() }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        112
+      ],
+      "id": "5eb46e0d-151f-47b7-bbbe-f9edde2335bd",
+      "name": "Filter-CurrentWeek",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "tickets",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        880,
+        112
+      ],
+      "id": "4833ff79-1bf1-49d4-8262-78f943e4cf97",
+      "name": "Aggregate-WeeklyTickets"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "k1",
+              "name": "week",
+              "value": "={{ $now.toFormat(\"kkkk-'W'WW\") }}",
+              "type": "string"
+            },
+            {
+              "id": "k2",
+              "name": "period_start",
+              "value": "={{ $now.minus({ days: 7 }).toISODate() }}",
+              "type": "string"
+            },
+            {
+              "id": "k3",
+              "name": "period_end",
+              "value": "={{ $now.toISODate() }}",
+              "type": "string"
+            },
+            {
+              "id": "k4",
+              "name": "total_tickets",
+              "value": "={{ $json.tickets.filter(t => t.id).length }}",
+              "type": "number"
+            },
+            {
+              "id": "k5",
+              "name": "by_category",
+              "value": "={{ $json.tickets.filter(t => t.id).reduce((acc, t) => { const k = t.category?.value ?? 'none'; acc[k] = (acc[k] ?? 0) + 1; return acc; }, {}) }}",
+              "type": "object"
+            },
+            {
+              "id": "k6",
+              "name": "by_priority",
+              "value": "={{ $json.tickets.filter(t => t.id).reduce((acc, t) => { const k = t.priority?.value ?? 'none'; acc[k] = (acc[k] ?? 0) + 1; return acc; }, {}) }}",
+              "type": "object"
+            },
+            {
+              "id": "k7",
+              "name": "by_technician",
+              "value": "={{ $json.tickets.filter(t => t.id).reduce((acc, t) => { const k = t.technician?.[0]?.value ?? 'unassigned'; acc[k] = (acc[k] ?? 0) + 1; return acc; }, {}) }}",
+              "type": "object"
+            },
+            {
+              "id": "k8",
+              "name": "by_status",
+              "value": "={{ $json.tickets.filter(t => t.id).reduce((acc, t) => { const k = t.status?.value ?? 'none'; acc[k] = (acc[k] ?? 0) + 1; return acc; }, {}) }}",
+              "type": "object"
+            },
+            {
+              "id": "k9",
+              "name": "manual_review",
+              "value": "={{ $json.tickets.filter(t => t.id).filter(t => (t.tags ?? []).some(g => g.value === $env.HELPDESK_MANUAL_REVIEW_TAG)).length }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1104,
+        112
+      ],
+      "id": "33775985-4489-4e49-ad30-88d920429047",
+      "name": "Compute-KeyFigures"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Semaine {{ $json.week }} (du {{ $json.period_start }} au {{ $json.period_end }})\n\nChiffres clés (JSON) :\n{{ JSON.stringify({ total_tickets: $json.total_tickets, by_category: $json.by_category, by_priority: $json.by_priority, by_status: $json.by_status, by_technician: $json.by_technician, manual_review: $json.manual_review }, null, 2) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Tu rédiges le rapport hebdomadaire du service informatique de Northwind Industries, destiné au DSI.\n\nRègles :\n- Utilise UNIQUEMENT les chiffres fournis. N'invente aucun chiffre, aucun nom, aucune tendance qui n'apparaît pas dans les données.\n- 5 à 8 phrases en français, ton factuel et direct.\n- Couvre : le volume de la semaine, la répartition par catégorie et par priorité, la charge par technicien, et les points d'attention (tickets P1, tickets en retard \"late\", tickets en revue manuelle, tickets non assignés).\n- S'il n'y a aucun ticket, dis-le simplement en une phrase.\n- Texte brut uniquement, sans Markdown ni liste à puces."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1328,
+        112
+      ],
+      "id": "ea2f8ac8-bf51-4f51-af98-6f0ca1ab58cb",
+      "name": "Write-ReportSummary",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1312,
+        320
+      ],
+      "id": "a283a4bd-cbef-4808-83b3-7cda48ba7e49",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "6X6n5Ugq50OReFag",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "5TXE5Qf5TLTpBEez",
+          "cachedResultName": "Log-AuditEntry",
+          "cachedResultUrl": "/workflow/5TXE5Qf5TLTpBEez"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "action": "ai_error",
+            "outcome": "failure",
+            "details": "={{ { step: 'weekly_report', week: $('Compute-KeyFigures').first().json.week, error: $json.error ?? 'unknown' } }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "action",
+              "displayName": "action",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "outcome",
+              "displayName": "outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "details",
+              "displayName": "details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "object"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1552,
+        272
+      ],
+      "id": "9662dae5-035c-4986-9396-9dfb6ca48842",
+      "name": "Log-AiError"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "r1",
+              "name": "week",
+              "value": "={{ $('Compute-KeyFigures').first().json.week }}",
+              "type": "string"
+            },
+            {
+              "id": "r2",
+              "name": "summary",
+              "value": "={{ $json.text ?? 'Résumé IA indisponible cette semaine (le modèle n\\'a pas répondu). Les chiffres clés ci-dessous restent valables.' }}",
+              "type": "string"
+            },
+            {
+              "id": "r3",
+              "name": "figures_text",
+              "value": "=Tickets créés : {{ $('Compute-KeyFigures').first().json.total_tickets }}\nPar catégorie : {{ Object.entries($('Compute-KeyFigures').first().json.by_category).map(([k, v]) => k + ' : ' + v).join(', ') || 'aucun' }}\nPar priorité : {{ Object.entries($('Compute-KeyFigures').first().json.by_priority).map(([k, v]) => k + ' : ' + v).join(', ') || 'aucun' }}\nPar statut : {{ Object.entries($('Compute-KeyFigures').first().json.by_status).map(([k, v]) => k + ' : ' + v).join(', ') || 'aucun' }}\nPar technicien : {{ Object.entries($('Compute-KeyFigures').first().json.by_technician).map(([k, v]) => k + ' : ' + v).join(', ') || 'aucun' }}\nEn revue manuelle : {{ $('Compute-KeyFigures').first().json.manual_review }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1760,
+        112
+      ],
+      "id": "b7783392-6046-411b-b9c7-f21c71f0ef23",
+      "name": "Build-Report"
+    },
+    {
+      "parameters": {
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_REPORTS }}/?user_field_names=true&filter__week__equal={{ encodeURIComponent($json.week) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1984,
+        112
+      ],
+      "id": "115602b2-7be6-41c9-9a9c-676073933fe4",
+      "name": "Fetch-ExistingReport",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pL2z3hOd1jDRqBKJ",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e1",
+              "leftValue": "={{ $json.results.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2208,
+        112
+      ],
+      "id": "8914eafc-a423-4f7d-bea6-20addcfb2533",
+      "name": "Check-ReportExists"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_REPORTS }}/{{ $json.results[0].id }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  week: $('Compute-KeyFigures').first().json.week,\n  period_start: $('Compute-KeyFigures').first().json.period_start,\n  period_end: $('Compute-KeyFigures').first().json.period_end,\n  total_tickets: $('Compute-KeyFigures').first().json.total_tickets,\n  summary: $('Build-Report').first().json.summary,\n  stats: JSON.stringify({ by_category: $('Compute-KeyFigures').first().json.by_category, by_priority: $('Compute-KeyFigures').first().json.by_priority, by_status: $('Compute-KeyFigures').first().json.by_status, by_technician: $('Compute-KeyFigures').first().json.by_technician, manual_review: $('Compute-KeyFigures').first().json.manual_review })\n} }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2432,
+        0
+      ],
+      "id": "b8205f9b-f0b5-4090-b9a3-3cb785991c98",
+      "name": "Update-Report",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pL2z3hOd1jDRqBKJ",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_REPORTS }}/?user_field_names=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  week: $('Compute-KeyFigures').first().json.week,\n  period_start: $('Compute-KeyFigures').first().json.period_start,\n  period_end: $('Compute-KeyFigures').first().json.period_end,\n  total_tickets: $('Compute-KeyFigures').first().json.total_tickets,\n  summary: $('Build-Report').first().json.summary,\n  stats: JSON.stringify({ by_category: $('Compute-KeyFigures').first().json.by_category, by_priority: $('Compute-KeyFigures').first().json.by_priority, by_status: $('Compute-KeyFigures').first().json.by_status, by_technician: $('Compute-KeyFigures').first().json.by_technician, manual_review: $('Compute-KeyFigures').first().json.manual_review })\n} }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2432,
+        208
+      ],
+      "id": "53024e5c-d87c-4c06-a019-64e4080ad137",
+      "name": "Create-Report",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "pL2z3hOd1jDRqBKJ",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "xQ2xWGuGD3lrsyDM",
+          "cachedResultName": "Send-Notification",
+          "cachedResultUrl": "/workflow/xQ2xWGuGD3lrsyDM"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "to": "={{ $env.HELPDESK_REPORT_EMAIL }}",
+            "subject": "=[Rapport hebdo] Service IT - semaine {{ $('Build-Report').first().json.week }}",
+            "body": "=Bonjour,\n\nVoici le rapport hebdomadaire du service informatique.\n\n{{ $('Build-Report').first().json.summary }}\n\n----- Chiffres clés -----\n{{ $('Build-Report').first().json.figures_text }}\n\nLe support informatique Northwind"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "to",
+              "displayName": "to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2640,
+        112
+      ],
+      "id": "3d6b098d-3b6f-4412-a7b3-5463e0f58217",
+      "name": "Notify-Management"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule-WeeklyReport": {
+      "main": [
+        [
+          {
+            "node": "Fetch-Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch-Tickets": {
+      "main": [
+        [
+          {
+            "node": "Split-Tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split-Tickets": {
+      "main": [
+        [
+          {
+            "node": "Filter-CurrentWeek",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter-CurrentWeek": {
+      "main": [
+        [
+          {
+            "node": "Aggregate-WeeklyTickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate-WeeklyTickets": {
+      "main": [
+        [
+          {
+            "node": "Compute-KeyFigures",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute-KeyFigures": {
+      "main": [
+        [
+          {
+            "node": "Write-ReportSummary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log-AiError": {
+      "main": [
+        [
+          {
+            "node": "Build-Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build-Report": {
+      "main": [
+        [
+          {
+            "node": "Fetch-ExistingReport",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch-ExistingReport": {
+      "main": [
+        [
+          {
+            "node": "Check-ReportExists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update-Report": {
+      "main": [
+        [
+          {
+            "node": "Notify-Management",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create-Report": {
+      "main": [
+        [
+          {
+            "node": "Notify-Management",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write-ReportSummary": {
+      "main": [
+        [
+          {
+            "node": "Build-Report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log-AiError",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check-ReportExists": {
+      "main": [
+        [
+          {
+            "node": "Update-Report",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create-Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write-ReportSummary",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "P0EAc6OCYj52zbx8",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": -1,
+    "availableInMCP": false
+  },
+  "versionId": "c7e15043-b331-42d5-b86f-dffb84c71104",
+  "meta": {
+    "instanceId": "7bf03f1ab9736dd6c1b30b97f5b9b77a9692aeec0e5c7c650cea248b3412c9d2"
+  },
+  "nodeGroups": [],
+  "id": "pBwDEa0CMRnQP08M",
+  "tags": []
+}
