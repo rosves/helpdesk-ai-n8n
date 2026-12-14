@@ -825,6 +825,22 @@
           "name": "Header Auth account"
         }
       }
+    },
+    {
+      "parameters": {
+        "content": "## W2-Draft-Reply\n\nPrépare une réponse au collaborateur à partir de la base de connaissance, puis attend la validation d'un technicien avant de l'envoyer.\nAppelé par W1 juste après la création du ticket (sans attendre la fin, pour ne pas bloquer le formulaire).\n\n**Entrée**\n- ticket_id (number) : id du ticket dans Baserow. Obligatoire.\n\n**Étapes**\n1. Lit le ticket. S'il est closed, on s'arrête là.\n2. Cherche les articles utiles : même catégorie, ou un mot-clé de l'article présent dans le sujet ou la description.\n3. Gemini rédige un brouillon uniquement à partir de ces articles. Sans article, il n'invente rien et annonce qu'un technicien prend la demande.\n4. Brouillon enregistré dans Replies (draft), ticket passé en pending, log reply_drafted.\n5. Le technicien assigné (ou l'admin) reçoit le brouillon par mail avec le lien du formulaire.\n6. Attente de la décision (48 h max) :\n   - approve : Replies approved, envoi au demandeur, log reply_sent\n   - reject : Replies rejected, rien n'est envoyé\n   - pas de réponse : le brouillon reste en draft\n\nSi l'IA échoue (quota, format invalide) : log ai_error, le ticket reste au technicien.",
+        "width": 620,
+        "height": 560,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -720
+      ],
+      "id": "cfc978ce-e970-4717-9c96-5cb291094622",
+      "name": "Contract-Note"
     }
   ],
   "pinData": {},
@@ -1036,5 +1052,6 @@
   },
   "nodeGroups": [],
   "id": "lkVrcVbsJGgMWfKL",
-  "tags": []
+  "tags": [],
+  "description": "W2-Draft-Reply\n\nPrépare une réponse au collaborateur à partir de la base de connaissance, puis attend la validation d'un technicien avant de l'envoyer.\nAppelé par W1 juste après la création du ticket (sans attendre la fin, pour ne pas bloquer le formulaire).\n\n**Entrée**\n- ticket_id (number) : id du ticket dans Baserow. Obligatoire.\n\n**Étapes**\n1. Lit le ticket. S'il est closed, on s'arrête là.\n2. Cherche les articles utiles : même catégorie, ou un mot-clé de l'article présent dans le sujet ou la description.\n3. Gemini rédige un brouillon uniquement à partir de ces articles. Sans article, il n'invente rien et annonce qu'un technicien prend la demande.\n4. Brouillon enregistré dans Replies (draft), ticket passé en pending, log reply_drafted.\n5. Le technicien assigné (ou l'admin) reçoit le brouillon par mail avec le lien du formulaire.\n6. Attente de la décision (48 h max) :\n   - approve : Replies approved, envoi au demandeur, log reply_sent\n   - reject : Replies rejected, rien n'est envoyé\n   - pas de réponse : le brouillon reste en draft\n\nSi l'IA échoue (quota, format invalide) : log ai_error, le ticket reste au technicien."
 }

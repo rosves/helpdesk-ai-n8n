@@ -134,6 +134,22 @@
       ],
       "id": "a44cdaba-4d64-4563-9c40-cf44b1263d96",
       "name": "Normalize-Output"
+    },
+    {
+      "parameters": {
+        "content": "## Send-Notification\n\nSous-workflow qui envoie un mail via le SMTP des credentials (Mailpit en local).\nAppelé par W1, W2, W4 et le workflow d'erreur.\n\n**Entrées**\n- to (string) : destinataire. Obligatoire.\n- subject (string) : objet. Obligatoire.\n- body (string) : contenu en texte brut.\n- ticket_id (number) : optionnel, pour retrouver l'envoi dans les exécutions.\n\nL'expéditeur vient de $env.HELPDESK_MAIL_FROM.\n\n**Sortie** : { sent, error }\n- sent : true si le SMTP a accepté le mail\n- error : vide si OK, sinon la raison (champ manquant ou erreur SMTP après 3 essais)\n\nNe fait jamais planter le workflow appelant.",
+        "width": 520,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -500
+      ],
+      "id": "f4410ab6-0b33-4df6-aae3-e0219703c5d1",
+      "name": "Contract-Note"
     }
   ],
   "pinData": {},
@@ -190,5 +206,6 @@
   },
   "nodeGroups": [],
   "id": "xQ2xWGuGD3lrsyDM",
-  "tags": []
+  "tags": [],
+  "description": "Send-Notification\n\nSous-workflow qui envoie un mail via le SMTP des credentials (Mailpit en local).\nAppelé par W1, W2, W4 et le workflow d'erreur.\n\n**Entrées**\n- to (string) : destinataire. Obligatoire.\n- subject (string) : objet. Obligatoire.\n- body (string) : contenu en texte brut.\n- ticket_id (number) : optionnel, pour retrouver l'envoi dans les exécutions.\n\nL'expéditeur vient de $env.HELPDESK_MAIL_FROM.\n\n**Sortie** : { sent, error }\n- sent : true si le SMTP a accepté le mail\n- error : vide si OK, sinon la raison (champ manquant ou erreur SMTP après 3 essais)\n\nNe fait jamais planter le workflow appelant."
 }
