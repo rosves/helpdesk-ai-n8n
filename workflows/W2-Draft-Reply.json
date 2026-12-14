@@ -227,7 +227,7 @@
         432
       ],
       "id": "049b6ee2-dc5d-48af-8f19-2ebff8625276",
-      "name": "Google Gemini Chat Model",
+      "name": "Use-GeminiModel",
       "credentials": {
         "googlePalmApi": {
           "id": "6X6n5Ugq50OReFag",
@@ -247,7 +247,7 @@
         432
       ],
       "id": "d4b50e99-f7ad-408f-ab56-1e8eb87b5400",
-      "name": "Structured Output Parser"
+      "name": "Parse-DraftOutput"
     },
     {
       "parameters": {
@@ -1013,7 +1013,7 @@
         ]
       ]
     },
-    "Google Gemini Chat Model": {
+    "Use-GeminiModel": {
       "ai_languageModel": [
         [
           {
@@ -1024,7 +1024,7 @@
         ]
       ]
     },
-    "Structured Output Parser": {
+    "Parse-DraftOutput": {
       "ai_outputParser": [
         [
           {

@@ -421,7 +421,7 @@
         220
       ],
       "id": "893a1db5-8835-4b14-b8f2-71ae895eb258",
-      "name": "Google Gemini Chat Model",
+      "name": "Use-GeminiModel",
       "credentials": {
         "googlePalmApi": {
           "id": "6X6n5Ugq50OReFag",
@@ -911,7 +911,7 @@
         ]
       ]
     },
-    "Google Gemini Chat Model": {
+    "Use-GeminiModel": {
       "ai_languageModel": [
         [
           {
