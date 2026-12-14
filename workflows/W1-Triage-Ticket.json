@@ -742,8 +742,7 @@
           "id": "nUfzfrF7g3HX29JN",
           "name": "Header Auth account"
         }
-      },
-      "onError": "continueRegularOutput"
+      }
     },
     {
       "parameters": {
@@ -809,8 +808,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        5056,
-        128
+        4800,
+        288
       ],
       "id": "9434d9ca-4870-4504-b2a3-8b05c6a74f6c",
       "name": "Log-Triage",
@@ -959,8 +958,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        5328,
-        304
+        5056,
+        288
       ],
       "id": "dfe05469-e438-484b-9a15-2437dda1c44c",
       "name": "Notify-Requester",
@@ -1005,8 +1004,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.4,
       "position": [
-        4800,
-        128
+        5312,
+        288
       ],
       "id": "e6864499-a421-4f48-a291-5277f732aded",
       "name": "Start-DraftReply",
@@ -1215,7 +1214,7 @@
         ],
         [
           {
-            "node": "Notify-Requester",
+            "node": "Log-Triage",
             "type": "main",
             "index": 0
           }
@@ -1325,17 +1324,6 @@
       "main": [
         [
           {
-            "node": "Start-DraftReply",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Start-DraftReply": {
-      "main": [
-        [
-          {
             "node": "Log-Triage",
             "type": "main",
             "index": 0
@@ -1360,6 +1348,17 @@
           {
             "node": "Classify-Ticket",
             "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify-Requester": {
+      "main": [
+        [
+          {
+            "node": "Start-DraftReply",
+            "type": "main",
             "index": 0
           }
         ]

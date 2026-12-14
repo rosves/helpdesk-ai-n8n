@@ -19,27 +19,43 @@
       "typeVersion": 1.2,
       "position": [
         0,
-        112
+        0
       ],
-      "id": "b4449ee8-322f-4b46-aad5-a72d82909df0",
+      "id": "19b3929a-4dff-4065-803e-aa5cfdbb0a74",
       "name": "Schedule-WeeklyReport"
     },
     {
       "parameters": {
-        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_TICKETS }}/?user_field_names=true&size=200",
+        "url": "=http://baserow/api/database/rows/table/{{ $env.BASEROW_TABLE_TICKETS }}/?user_field_names=true&size=200&order_by=-created_at",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
-          "timeout": 10000
+          "timeout": 10000,
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "page",
+                    "value": "={{ $pageCount + 1 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.next || DateTime.fromISO($response.body.results.at(-1)?.created_at ?? $now.toISO()) < $now.minus({ days: 7 }) }}",
+              "limitPagesFetched": true,
+              "maxRequests": 50
+            }
+          }
         }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        224,
-        112
+        220,
+        0
       ],
-      "id": "990a9664-153c-4d81-9aad-c8956aaf1612",
+      "id": "54604b83-605c-48e1-8e94-d6063a0fb372",
       "name": "Fetch-Tickets",
       "retryOnFail": true,
       "maxTries": 3,
@@ -59,10 +75,10 @@
       "type": "n8n-nodes-base.splitOut",
       "typeVersion": 1,
       "position": [
-        448,
-        112
+        440,
+        0
       ],
-      "id": "6eb3f9ff-878f-4d5e-bfdd-2163313ef9a2",
+      "id": "86feaffd-f3f7-4af0-a783-bb8216923420",
       "name": "Split-Tickets",
       "alwaysOutputData": true
     },
@@ -94,27 +110,206 @@
       "type": "n8n-nodes-base.filter",
       "typeVersion": 2.2,
       "position": [
-        672,
-        112
+        660,
+        0
       ],
-      "id": "5eb46e0d-151f-47b7-bbbe-f9edde2335bd",
+      "id": "7d168b99-4ccd-43ca-b819-856509c8ae03",
       "name": "Filter-CurrentWeek",
       "alwaysOutputData": true
     },
     {
       "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "n1",
+              "name": "is_ticket",
+              "value": "={{ $json.id ? 1 : 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "n2",
+              "name": "category",
+              "value": "={{ $json.category?.value ?? 'none' }}",
+              "type": "string"
+            },
+            {
+              "id": "n3",
+              "name": "priority",
+              "value": "={{ $json.priority?.value ?? 'none' }}",
+              "type": "string"
+            },
+            {
+              "id": "n4",
+              "name": "status",
+              "value": "={{ $json.status?.value ?? 'none' }}",
+              "type": "string"
+            },
+            {
+              "id": "n5",
+              "name": "technician",
+              "value": "={{ $json.technician?.[0]?.value ?? 'unassigned' }}",
+              "type": "string"
+            },
+            {
+              "id": "n6",
+              "name": "manual_review",
+              "value": "={{ ($json.tags ?? []).some(g => g.value === $env.HELPDESK_MANUAL_REVIEW_TAG) ? 1 : 0 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        0
+      ],
+      "id": "2dbc7a80-5164-4ef2-a6e4-8d6dc4204b00",
+      "name": "Normalize-TicketFields"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "sum",
+              "field": "is_ticket"
+            },
+            {
+              "aggregation": "sum",
+              "field": "manual_review"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        -320
+      ],
+      "id": "3e8fb2a4-9397-4689-98c0-70c67828dcd8",
+      "name": "Count-Totals"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "sum",
+              "field": "is_ticket"
+            }
+          ]
+        },
+        "options": {},
+        "fieldsToSplitBy": "category"
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        -160
+      ],
+      "id": "07d92dd4-a46a-4153-ba37-8bf0b61ed425",
+      "name": "Count-ByCategory"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "sum",
+              "field": "is_ticket"
+            }
+          ]
+        },
+        "options": {},
+        "fieldsToSplitBy": "priority"
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "2fa7a74f-5513-402b-a344-6e97e150bf57",
+      "name": "Count-ByPriority"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "sum",
+              "field": "is_ticket"
+            }
+          ]
+        },
+        "options": {},
+        "fieldsToSplitBy": "status"
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        160
+      ],
+      "id": "19cdc0d5-8646-48e0-ac7d-f3d76344240f",
+      "name": "Count-ByStatus"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "aggregation": "sum",
+              "field": "is_ticket"
+            }
+          ]
+        },
+        "options": {},
+        "fieldsToSplitBy": "technician"
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        320
+      ],
+      "id": "bd21b2af-ebf3-463e-9191-9da824fb5289",
+      "name": "Count-ByTechnician"
+    },
+    {
+      "parameters": {
+        "numberInputs": 5
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "781b6376-438e-4da0-8aab-e1b046827f15",
+      "name": "Merge-Counts"
+    },
+    {
+      "parameters": {
         "aggregate": "aggregateAllItemData",
-        "destinationFieldName": "tickets",
+        "destinationFieldName": "rows",
         "options": {}
       },
       "type": "n8n-nodes-base.aggregate",
       "typeVersion": 1,
       "position": [
-        880,
-        112
+        1540,
+        0
       ],
-      "id": "4833ff79-1bf1-49d4-8262-78f943e4cf97",
-      "name": "Aggregate-WeeklyTickets"
+      "id": "ce1e6fb8-04db-4b36-9e6a-1bee5e2406b3",
+      "name": "Aggregate-Counts"
     },
     {
       "parameters": {
@@ -141,38 +336,38 @@
             {
               "id": "k4",
               "name": "total_tickets",
-              "value": "={{ $json.tickets.filter(t => t.id).length }}",
+              "value": "={{ $('Count-Totals').first().json.sum_is_ticket ?? 0 }}",
+              "type": "number"
+            },
+            {
+              "id": "k9",
+              "name": "manual_review",
+              "value": "={{ $('Count-Totals').first().json.sum_manual_review ?? 0 }}",
               "type": "number"
             },
             {
               "id": "k5",
               "name": "by_category",
-              "value": "={{ $json.tickets.filter(t => t.id).reduce((acc, t) => { const k = t.category?.value ?? 'none'; acc[k] = (acc[k] ?? 0) + 1; return acc; }, {}) }}",
-              "type": "object"
+              "value": "={{ $('Count-ByCategory').all().map(i => i.json).filter(r => r.sum_is_ticket > 0).map(r => ({ category: r.category, count: r.sum_is_ticket })) }}",
+              "type": "array"
             },
             {
               "id": "k6",
               "name": "by_priority",
-              "value": "={{ $json.tickets.filter(t => t.id).reduce((acc, t) => { const k = t.priority?.value ?? 'none'; acc[k] = (acc[k] ?? 0) + 1; return acc; }, {}) }}",
-              "type": "object"
-            },
-            {
-              "id": "k7",
-              "name": "by_technician",
-              "value": "={{ $json.tickets.filter(t => t.id).reduce((acc, t) => { const k = t.technician?.[0]?.value ?? 'unassigned'; acc[k] = (acc[k] ?? 0) + 1; return acc; }, {}) }}",
-              "type": "object"
+              "value": "={{ $('Count-ByPriority').all().map(i => i.json).filter(r => r.sum_is_ticket > 0).map(r => ({ priority: r.priority, count: r.sum_is_ticket })) }}",
+              "type": "array"
             },
             {
               "id": "k8",
               "name": "by_status",
-              "value": "={{ $json.tickets.filter(t => t.id).reduce((acc, t) => { const k = t.status?.value ?? 'none'; acc[k] = (acc[k] ?? 0) + 1; return acc; }, {}) }}",
-              "type": "object"
+              "value": "={{ $('Count-ByStatus').all().map(i => i.json).filter(r => r.sum_is_ticket > 0).map(r => ({ status: r.status, count: r.sum_is_ticket })) }}",
+              "type": "array"
             },
             {
-              "id": "k9",
-              "name": "manual_review",
-              "value": "={{ $json.tickets.filter(t => t.id).filter(t => (t.tags ?? []).some(g => g.value === $env.HELPDESK_MANUAL_REVIEW_TAG)).length }}",
-              "type": "number"
+              "id": "k7",
+              "name": "by_technician",
+              "value": "={{ $('Count-ByTechnician').all().map(i => i.json).filter(r => r.sum_is_ticket > 0).map(r => ({ technician: r.technician, count: r.sum_is_ticket })) }}",
+              "type": "array"
             }
           ]
         },
@@ -181,10 +376,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1104,
-        112
+        1760,
+        0
       ],
-      "id": "33775985-4489-4e49-ad30-88d920429047",
+      "id": "27622838-78ce-4c91-a668-674bac26c050",
       "name": "Compute-KeyFigures"
     },
     {
@@ -197,16 +392,15 @@
               "message": "Tu rédiges le rapport hebdomadaire du service informatique de Northwind Industries, destiné au DSI.\n\nRègles :\n- Utilise UNIQUEMENT les chiffres fournis. N'invente aucun chiffre, aucun nom, aucune tendance qui n'apparaît pas dans les données.\n- 5 à 8 phrases en français, ton factuel et direct.\n- Couvre : le volume de la semaine, la répartition par catégorie et par priorité, la charge par technicien, et les points d'attention (tickets P1, tickets en retard \"late\", tickets en revue manuelle, tickets non assignés).\n- S'il n'y a aucun ticket, dis-le simplement en une phrase.\n- Texte brut uniquement, sans Markdown ni liste à puces."
             }
           ]
-        },
-        "batching": {}
+        }
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        1328,
-        112
+        1980,
+        0
       ],
-      "id": "ea2f8ac8-bf51-4f51-af98-6f0ca1ab58cb",
+      "id": "28e064d0-e8bf-4f7f-adea-0086efc5865b",
       "name": "Write-ReportSummary",
       "retryOnFail": true,
       "maxTries": 3,
@@ -223,10 +417,10 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
-        1312,
-        320
+        1960,
+        220
       ],
-      "id": "a283a4bd-cbef-4808-83b3-7cda48ba7e49",
+      "id": "893a1db5-8835-4b14-b8f2-71ae895eb258",
       "name": "Google Gemini Chat Model",
       "credentials": {
         "googlePalmApi": {
@@ -298,10 +492,10 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1552,
-        272
+        2200,
+        160
       ],
-      "id": "9662dae5-035c-4986-9396-9dfb6ca48842",
+      "id": "2a745897-0f56-4321-83af-7d7a73389365",
       "name": "Log-AiError"
     },
     {
@@ -323,7 +517,7 @@
             {
               "id": "r3",
               "name": "figures_text",
-              "value": "=Tickets créés : {{ $('Compute-KeyFigures').first().json.total_tickets }}\nPar catégorie : {{ Object.entries($('Compute-KeyFigures').first().json.by_category).map(([k, v]) => k + ' : ' + v).join(', ') || 'aucun' }}\nPar priorité : {{ Object.entries($('Compute-KeyFigures').first().json.by_priority).map(([k, v]) => k + ' : ' + v).join(', ') || 'aucun' }}\nPar statut : {{ Object.entries($('Compute-KeyFigures').first().json.by_status).map(([k, v]) => k + ' : ' + v).join(', ') || 'aucun' }}\nPar technicien : {{ Object.entries($('Compute-KeyFigures').first().json.by_technician).map(([k, v]) => k + ' : ' + v).join(', ') || 'aucun' }}\nEn revue manuelle : {{ $('Compute-KeyFigures').first().json.manual_review }}",
+              "value": "=Tickets créés : {{ $('Compute-KeyFigures').first().json.total_tickets }}\nPar catégorie : {{ $('Compute-KeyFigures').first().json.by_category.map(r => r.category + ' : ' + r.count).join(', ') || 'aucun' }}\nPar priorité : {{ $('Compute-KeyFigures').first().json.by_priority.map(r => r.priority + ' : ' + r.count).join(', ') || 'aucun' }}\nPar statut : {{ $('Compute-KeyFigures').first().json.by_status.map(r => r.status + ' : ' + r.count).join(', ') || 'aucun' }}\nPar technicien : {{ $('Compute-KeyFigures').first().json.by_technician.map(r => r.technician + ' : ' + r.count).join(', ') || 'aucun' }}\nEn revue manuelle : {{ $('Compute-KeyFigures').first().json.manual_review }}",
               "type": "string"
             }
           ]
@@ -333,10 +527,10 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1760,
-        112
+        2420,
+        0
       ],
-      "id": "b7783392-6046-411b-b9c7-f21c71f0ef23",
+      "id": "dc4f2aec-adc0-4e4b-9ad8-b73636b00943",
       "name": "Build-Report"
     },
     {
@@ -351,10 +545,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1984,
-        112
+        2640,
+        0
       ],
-      "id": "115602b2-7be6-41c9-9a9c-676073933fe4",
+      "id": "02853284-1e52-4d32-9285-1ac0f195f535",
       "name": "Fetch-ExistingReport",
       "retryOnFail": true,
       "maxTries": 3,
@@ -394,10 +588,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2208,
-        112
+        2860,
+        0
       ],
-      "id": "8914eafc-a423-4f7d-bea6-20addcfb2533",
+      "id": "0e32ef6a-987b-4a0f-b7fd-57b9a9d1ef79",
       "name": "Check-ReportExists"
     },
     {
@@ -416,10 +610,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2432,
-        0
+        3080,
+        -100
       ],
-      "id": "b8205f9b-f0b5-4090-b9a3-3cb785991c98",
+      "id": "a4b79096-36dc-4482-a4d2-17b5104834ae",
       "name": "Update-Report",
       "retryOnFail": true,
       "maxTries": 3,
@@ -447,10 +641,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2432,
-        208
+        3080,
+        100
       ],
-      "id": "53024e5c-d87c-4c06-a019-64e4080ad137",
+      "id": "d5f4a262-5a13-458a-bc22-4dc3ae99ba88",
       "name": "Create-Report",
       "retryOnFail": true,
       "maxTries": 3,
@@ -525,14 +719,29 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2640,
-        112
+        3300,
+        0
       ],
-      "id": "3d6b098d-3b6f-4412-a7b3-5463e0f58217",
+      "id": "6a5603c3-9d01-4a92-89c9-ae4383e952bd",
       "name": "Notify-Management"
+    },
+    {
+      "parameters": {
+        "content": "## W4-Weekly-Report\n\nRapport hebdomadaire du service IT, envoyé au DSI chaque vendredi à 17 h.\n\n1. Lit les tickets page par page (les plus récents d'abord) jusqu'à dépasser 7 jours, puis garde ceux de la semaine.\n2. Compte les tickets par catégorie, priorité, statut et technicien avec des nœuds Summarize, plus le total et les tickets en revue manuelle.\n3. Gemini rédige un résumé à partir de ces chiffres uniquement. En cas d'échec : log ai_error et texte de repli.\n4. Enregistre le rapport dans Reports : mise à jour si la semaine existe déjà, sinon création (pas de doublon).\n5. Envoie le rapport à HELPDESK_REPORT_EMAIL via Send-Notification.",
+        "width": 560,
+        "height": 380,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -560
+      ],
+      "id": "ccb10869-1185-4b57-99af-3def8305dccc",
+      "name": "Contract-Note"
     }
   ],
-  "pinData": {},
   "connections": {
     "Schedule-WeeklyReport": {
       "main": [
@@ -571,14 +780,25 @@
       "main": [
         [
           {
-            "node": "Aggregate-WeeklyTickets",
+            "node": "Normalize-TicketFields",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Aggregate-WeeklyTickets": {
+    "Merge-Counts": {
+      "main": [
+        [
+          {
+            "node": "Aggregate-Counts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate-Counts": {
       "main": [
         [
           {
@@ -701,9 +921,94 @@
           }
         ]
       ]
+    },
+    "Normalize-TicketFields": {
+      "main": [
+        [
+          {
+            "node": "Count-Totals",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Count-ByCategory",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Count-ByPriority",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Count-ByStatus",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Count-ByTechnician",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count-Totals": {
+      "main": [
+        [
+          {
+            "node": "Merge-Counts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count-ByCategory": {
+      "main": [
+        [
+          {
+            "node": "Merge-Counts",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Count-ByPriority": {
+      "main": [
+        [
+          {
+            "node": "Merge-Counts",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Count-ByStatus": {
+      "main": [
+        [
+          {
+            "node": "Merge-Counts",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Count-ByTechnician": {
+      "main": [
+        [
+          {
+            "node": "Merge-Counts",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
     }
   },
-  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
@@ -713,11 +1018,12 @@
     "executionTimeout": -1,
     "availableInMCP": false
   },
-  "versionId": "c7e15043-b331-42d5-b86f-dffb84c71104",
+  "pinData": {},
+  "id": "pBwDEa0CMRnQP08M",
   "meta": {
     "instanceId": "7bf03f1ab9736dd6c1b30b97f5b9b77a9692aeec0e5c7c650cea248b3412c9d2"
   },
-  "nodeGroups": [],
-  "id": "pBwDEa0CMRnQP08M",
-  "tags": []
+  "tags": [],
+  "active": true,
+  "description": "W4-Weekly-Report\n\nRapport hebdomadaire du service IT, envoyé au DSI chaque vendredi à 17 h.\n\n1. Lit les tickets page par page (les plus récents d'abord) jusqu'à dépasser 7 jours, puis garde ceux de la semaine.\n2. Compte les tickets par catégorie, priorité, statut et technicien avec des nœuds Summarize, plus le total et les tickets en revue manuelle.\n3. Gemini rédige un résumé à partir de ces chiffres uniquement. En cas d'échec : log ai_error et texte de repli.\n4. Enregistre le rapport dans Reports : mise à jour si la semaine existe déjà, sinon création (pas de doublon).\n5. Envoie le rapport à HELPDESK_REPORT_EMAIL via Send-Notification."
 }
