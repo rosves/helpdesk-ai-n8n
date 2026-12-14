@@ -148,7 +148,7 @@
           "value": {
             "to": "={{ $env.HELPDESK_ADMIN_EMAIL }}",
             "subject": "=[ERREUR] {{ $('Build-ErrorDetails').item.json.workflow_name }}",
-            "body": "=Le workflow « {{ $('Build-ErrorDetails').item.json.workflow_name }} » a échoué.  Date : {{ $('Build-ErrorDetails').item.json.occurred_at }} Nœud en erreur : {{ $('Build-ErrorDetails').item.json.failed_node }} Message : {{ $('Build-ErrorDetails').item.json.error_message }}  Exécution : {{ $('Build-ErrorDetails').item.json.execution_url }}  L'erreur est aussi enregistrée dans AuditLog (log {{ $json.log_id ?? 'non écrit' }})."
+            "body": "={{ [\n  'Le workflow « ' + $('Build-ErrorDetails').item.json.workflow_name + ' » a échoué.',\n  '',\n  'Date : ' + $('Build-ErrorDetails').item.json.occurred_at,\n  'Nœud en erreur : ' + $('Build-ErrorDetails').item.json.failed_node,\n  'Message : ' + $('Build-ErrorDetails').item.json.error_message,\n  '',\n  'Exécution : ' + $('Build-ErrorDetails').item.json.execution_url,\n  '',\n  \"L'erreur est aussi enregistrée dans AuditLog (log \" + ($json.log_id ?? 'non écrit') + ').'\n].join(String.fromCharCode(10)) }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -202,6 +202,22 @@
       ],
       "id": "3a3f6836-7484-414a-918d-2da30d0ea34f",
       "name": "Notify-Admin"
+    },
+    {
+      "parameters": {
+        "content": "## Handle-WorkflowError\n\nWorkflow d'erreur global, lancé par n8n quand une exécution de production échoue dans W1 à W4 (Settings > Error Workflow).\n\n1. Récupère le workflow, le nœud en erreur, le message et le lien vers l'exécution.\n2. Journalise dans AuditLog via Log-AuditEntry (workflow_error / failure).\n3. Prévient l'admin par mail via Send-Notification (HELPDESK_ADMIN_EMAIL).\n\nPas de workflow d'erreur sur lui-même, pour éviter une boucle.",
+        "width": 520,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -460
+      ],
+      "id": "c556b1d8-9c7e-41cc-8d49-cc88e28c3c8f",
+      "name": "Contract-Note"
     }
   ],
   "pinData": {},
@@ -251,5 +267,6 @@
   },
   "nodeGroups": [],
   "id": "P0EAc6OCYj52zbx8",
-  "tags": []
+  "tags": [],
+  "description": "Handle-WorkflowError\n\nWorkflow d'erreur global, lancé par n8n quand une exécution de production échoue dans W1 à W4 (Settings > Error Workflow).\n\n1. Récupère le workflow, le nœud en erreur, le message et le lien vers l'exécution.\n2. Journalise dans AuditLog via Log-AuditEntry (workflow_error / failure).\n3. Prévient l'admin par mail via Send-Notification (HELPDESK_ADMIN_EMAIL).\n\nPas de workflow d'erreur sur lui-même, pour éviter une boucle."
 }

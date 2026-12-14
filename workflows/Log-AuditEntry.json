@@ -135,6 +135,22 @@
       ],
       "id": "9b54d641-a0e9-45e2-8a03-4de80becc4d7",
       "name": "Check-RequiredInputs"
+    },
+    {
+      "parameters": {
+        "content": "## Log-AuditEntry\n\nSous-workflow qui ajoute une ligne dans la table AuditLog.\nAppelé par W1, W2, W3, W4 et le workflow d'erreur.\n\n**Entrées**\n- ticket_id (number) : id du ticket. Optionnel, vide si pas de ticket.\n- action (string) : triaged, reply_drafted, reply_sent, ai_error, sla_reminder ou workflow_error. Obligatoire.\n- outcome (string) : success ou failure. Obligatoire.\n- details (object) : infos utiles selon l'action. Enregistré en texte JSON.\n\n**Sortie** : { log_id, success }\n- log_id : id de la ligne créée, null si rien n'a été écrit\n- success : false si action ou outcome manque, ou si Baserow n'a pas répondu après 3 essais\n\nNe fait jamais planter le workflow appelant.",
+        "width": 520,
+        "height": 420,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -480
+      ],
+      "id": "03ebf9a9-d218-4da1-82b7-9630e7369f0e",
+      "name": "Contract-Note"
     }
   ],
   "pinData": {},
@@ -191,5 +207,6 @@
   },
   "nodeGroups": [],
   "id": "5TXE5Qf5TLTpBEez",
-  "tags": []
+  "tags": [],
+  "description": "Log-AuditEntry\n\nSous-workflow qui ajoute une ligne dans la table AuditLog.\nAppelé par W1, W2, W3, W4 et le workflow d'erreur.\n\n**Entrées**\n- ticket_id (number) : id du ticket. Optionnel, vide si pas de ticket.\n- action (string) : triaged, reply_drafted, reply_sent, ai_error, sla_reminder ou workflow_error. Obligatoire.\n- outcome (string) : success ou failure. Obligatoire.\n- details (object) : infos utiles selon l'action. Enregistré en texte JSON.\n\n**Sortie** : { log_id, success }\n- log_id : id de la ligne créée, null si rien n'a été écrit\n- success : false si action ou outcome manque, ou si Baserow n'a pas répondu après 3 essais\n\nNe fait jamais planter le workflow appelant."
 }
