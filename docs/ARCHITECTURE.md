@@ -1,5 +1,96 @@
 # Architecture
 
+## Schéma de l'ensemble
+
+```mermaid
+flowchart LR
+  subgraph Triggers
+    T1["Form Trigger<br/>(collaborateur)"]
+    T3["Schedule<br/>toutes les heures"]
+    T4["Schedule<br/>vendredi 17 h"]
+    TE["Error Trigger<br/>(échec d'un workflow)"]
+  end
+
+  subgraph Workflows
+    W1["W1-Triage-Ticket"]
+    W2["W2-Draft-Reply"]
+    W3["W3-Sla-Reminders"]
+    W4["W4-Weekly-Report"]
+    WE["Handle-WorkflowError"]
+  end
+
+  subgraph Sous-workflows
+    LOG["Log-AuditEntry"]
+    MAIL["Send-Notification"]
+  end
+
+  subgraph Baserow
+    COL[(Collaborators)]
+    TEC[(Technicians)]
+    KB[(KnowledgeBase)]
+    TIC[(Tickets)]
+    REP[(Replies)]
+    AUD[(AuditLog)]
+    RPT[(Reports)]
+  end
+
+  GEM{{"Gemini<br/>(free tier)"}}
+  MP{{"Mailpit<br/>(SMTP local)"}}
+
+  T1 --> W1
+  T3 --> W3
+  T4 --> W4
+  TE --> WE
+
+  W1 -- "lance sans attendre" --> W2
+  W1 --> COL & TEC & TIC
+  W1 --> GEM
+  W2 --> KB & REP & TIC
+  W2 --> GEM
+  W3 --> TIC
+  W3 --> MP
+  W4 --> TIC & RPT
+  W4 --> GEM
+
+  W1 & W2 & W3 & W4 & WE --> LOG
+  W1 & W2 & W4 & WE --> MAIL
+  LOG --> AUD
+  MAIL --> MP
+```
+
+**Lecture** : chaque workflow métier a son propre déclencheur. Toutes les écritures dans AuditLog passent par le sous-workflow `Log-AuditEntry`, et presque tous les mails par `Send-Notification`. W3 envoie ses mails directement, pour pouvoir tracer l'échec du mail dans son log. `Handle-WorkflowError` est branché dans les Settings de W1 à W4.
+
+## Workflows dans n8n
+
+### W1-Triage-Ticket
+
+![W1-Triage-Ticket dans l'éditeur n8n](screenshots/w1-triage-ticket.png)
+
+À la réception du formulaire, W1 normalise la demande, retrouve le collaborateur et cherche un ticket ouvert le même jour. Si c'est un doublon, le ticket existant est mis à jour et le workflow s'arrête. Sinon, Gemini classe le ticket (`Classify-Ticket`). Si la confiance est suffisante, W1 garde les techniciens disponibles et qualifiés, puis choisit le moins chargé. Si la confiance est trop basse ou si l'IA échoue, il applique un triage de repli (`Set-FallbackTriage`). Le ticket est ensuite créé. Si un technicien a été assigné, sa charge est incrémentée et il est prévenu, W2 est lancé (`Start-DraftReply`) et le triage est journalisé. Dans tous les cas, le demandeur reçoit une notification.
+
+### W2-Draft-Reply
+
+![W2-Draft-Reply dans l'éditeur n8n](screenshots/w2-draft-reply.png)
+
+Lancé par W1, W2 relit le ticket et s'arrête s'il n'est plus ouvert. Il récupère les articles de la KnowledgeBase, prépare le contexte, puis Gemini rédige un brouillon de réponse au format structuré (`Draft-Reply`). En cas d'échec de l'IA, `Log-AiError` journalise l'erreur. Sinon, le brouillon est enregistré dans Replies, le ticket passe en attente, l'action est journalisée et le validateur est prévenu. Le workflow attend ensuite sa décision (`Wait-ForValidation`). Si la réponse est approuvée, elle est envoyée au demandeur et l'envoi est journalisé. Si elle est rejetée, elle est marquée comme telle.
+
+### W3-Sla-Reminders
+
+![W3-Sla-Reminders dans l'éditeur n8n](screenshots/w3-sla-reminders.png)
+
+Toutes les heures, W3 récupère les tickets ouverts et garde ceux qui approchent de leur échéance SLA. Il prévient le technicien directement par mail (sans passer par `Send-Notification`, pour que l'échec éventuel de l'envoi apparaisse dans le log). Si le SLA est déjà dépassé, le ticket est marqué en retard. Dans les deux cas, le rappel est journalisé (`Log-SlaReminder`).
+
+### W4-Weekly-Report
+
+![W4-Weekly-Report dans l'éditeur n8n](screenshots/w4-weekly-report.png)
+
+Le vendredi à 17 h, W4 récupère les tickets, garde ceux de la semaine et calcule les chiffres clés. Gemini rédige le résumé (`Write-ReportSummary`) ; en cas d'échec, `Log-AiError` journalise l'erreur et le rapport est construit quand même. W4 met ensuite à jour le rapport de la semaine s'il existe déjà, ou en crée un, puis prévient la direction via `Send-Notification`.
+### Handle-WorkflowError
+
+![Handle-WorkflowError dans l'éditeur n8n](screenshots/handle-workflowerror.png)
+
+Déclenché par l'Error Trigger quand W1, W2, W3 ou W4 échoue. Il rassemble les informations utiles (workflow, nœud, message), les journalise dans AuditLog via `Log-AuditEntry`, puis prévient l'administrateur via `Send-Notification`.
+
 ## Configuration et secrets
 
 ### Répartition
@@ -70,7 +161,11 @@ Le contrat cache les détails de stockage aux workflows appelants (relations Bas
 
 ### `Log-AuditEntry`
 
-Écrit une ligne dans la table AuditLog. Appelé par W1, W2, W3 et le workflow d'erreur.
+Écrit une ligne dans la table AuditLog. Appelé par W1, W2, W3, W4 et le workflow d'erreur.
+
+![Log-AuditEntry dans l'éditeur n8n](screenshots/log-auditentry.png)
+
+Si une entrée obligatoire manque, la ligne n'est pas créée et la sortie est normalisée quand même.
 
 **Entrées**
 
@@ -100,7 +195,11 @@ Le contrat cache les détails de stockage aux workflows appelants (relations Bas
 
 ### `Send-Notification`
 
-Envoie un e-mail via le SMTP configuré dans les Credentials. Appelé par W1, W2, W3 et W4.
+Envoie un e-mail via le SMTP configuré dans les Credentials. Appelé par W1, W2, W4 et le workflow d'erreur. W3 envoie ses mails directement (voir le schéma de l'ensemble).
+
+![Send-Notification dans l'éditeur n8n](screenshots/send-notification.png)
+
+Si une entrée obligatoire manque, le mail n'est pas envoyé et la sortie est normalisée quand même.
 
 **Entrées**
 
