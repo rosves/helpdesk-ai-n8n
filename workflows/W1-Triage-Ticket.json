@@ -497,7 +497,7 @@
       "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "nUfzfrF7g3HX29JN",
+          "id": "AYagRo2mZZLFuYip",
           "name": "Header Auth account"
         }
       }
@@ -580,7 +580,7 @@
       "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "nUfzfrF7g3HX29JN",
+          "id": "AYagRo2mZZLFuYip",
           "name": "Header Auth account"
         }
       }
@@ -621,7 +621,7 @@
       "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "nUfzfrF7g3HX29JN",
+          "id": "AYagRo2mZZLFuYip",
           "name": "Header Auth account"
         }
       }
@@ -662,7 +662,7 @@
       "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "nUfzfrF7g3HX29JN",
+          "id": "AYagRo2mZZLFuYip",
           "name": "Header Auth account"
         }
       }
@@ -707,7 +707,7 @@
       "waitBetweenTries": 5000,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "nUfzfrF7g3HX29JN",
+          "id": "AYagRo2mZZLFuYip",
           "name": "Header Auth account"
         }
       },
@@ -739,7 +739,7 @@
       "executeOnce": true,
       "credentials": {
         "httpHeaderAuth": {
-          "id": "nUfzfrF7g3HX29JN",
+          "id": "AYagRo2mZZLFuYip",
           "name": "Header Auth account"
         }
       }
@@ -1046,6 +1046,22 @@
       ],
       "id": "3097dad0-e41a-4940-a13e-6f169ab31fa3",
       "name": "Parse-TriageOutput"
+    },
+    {
+      "parameters": {
+        "content": "## W1-Triage-Ticket\n\nReçoit une demande via le formulaire, la classe avec Gemini, l'assigne au technicien le plus adapté et crée le ticket.\nDéclenché par le Form Trigger (formulaire collaborateur).\n\n**Entrée (formulaire)**\n- email, subject, description, urgence déclarée\n\n**Étapes**\n1. Normalise la demande (email en minuscules, espaces retirés) et retrouve le collaborateur dans Baserow.\n2. Anti-doublon : si le même collaborateur a déjà un ticket ouvert le même jour avec le même sujet, ce ticket est mis à jour et le workflow s'arrête.\n3. Gemini classe le ticket (catégorie, priorité, confidence) au format structuré.\n4. Si confidence >= HELPDESK_AI_CONFIDENCE_THRESHOLD : garde les techniciens disponibles qui ont la compétence, puis choisit celui qui a le moins de tickets ouverts.\n   Sinon, ou si l'IA échoue : triage de repli (other, P3, tag manual_review, pas d'affectation).\n5. Crée le ticket dans Baserow avec son échéance SLA.\n6. Si un technicien est assigné : incrémente son nombre de tickets ouverts et le prévient via Send-Notification.\n7. Log triaged via Log-AuditEntry, notification au demandeur, puis lance W2 (Start-DraftReply) sans attendre sa fin.",
+        "height": 576,
+        "width": 560,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        16,
+        -752
+      ],
+      "typeVersion": 1,
+      "id": "5631f213-fa9a-4746-9878-23aeb88ec752",
+      "name": "Sticky Note"
     }
   ],
   "pinData": {},
@@ -1374,10 +1390,10 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "versionId": "0c3d6d35-5db4-48a6-9318-8781dbd59e6d",
+  "versionId": "800d3820-cd27-4530-8d5d-8ccd361884e4",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "2dde3bb060cfd04c1c8613993d4770cb0e77114f1a7dfe8d60e1b9d604efc114"
+    "instanceId": "8e5d14eeda43a8c21ed77b002ccddcae7c49a4666225f69c54a23a225dde18d5"
   },
   "nodeGroups": [],
   "id": "HEexWShqijQbP3vg",

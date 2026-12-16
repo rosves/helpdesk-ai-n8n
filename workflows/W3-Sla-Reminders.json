@@ -307,6 +307,22 @@
       ],
       "id": "7bd1af37-aea2-477f-8e0f-98d9d24ab0c8",
       "name": "Notify-Technician"
+    },
+    {
+      "parameters": {
+        "content": "## W3-Sla-Reminders\n\nRelance les techniciens sur les tickets en retard ou qui le seront dans l'heure, et passe les vrais retards en late.\nDéclenché toutes les heures (Schedule Trigger), sans entrée.\n\n**Étapes**\n1. Récupère les tickets dans Baserow.\n2. Garde ceux qui ne sont ni closed ni late, et dont l'échéance (sla_due_at) tombe avant maintenant + HELPDESK_SLA_WARNING_MINUTES (60 min).\n3. Le technicien assigné (ou l'admin s'il n'y en a pas) reçoit un rappel via Send-Notification.\n4. Si l'échéance est déjà passée : ticket passé en late. Sinon, le statut ne change pas.\n5. Dans les deux cas : log sla_reminder (outcome success ou failure selon l'envoi du mail, détails avec breached et mail_error).\n\nSi le mail échoue : W3 continue, le retard est quand même enregistré et l'échec est tracé dans AuditLog. Un ticket seulement proche de l'échéance est retenté à l'exécution suivante.\nUn ticket late n'est plus relancé (pas de mail en double).",
+        "height": 432,
+        "width": 544,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        -464
+      ],
+      "typeVersion": 1,
+      "id": "d8696a08-fac2-4092-883b-d0f8264f1e9a",
+      "name": "Sticky Note"
     }
   ],
   "pinData": {},
@@ -394,7 +410,7 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "versionId": "321e8626-a857-42e0-a2eb-378dafa0288c",
+  "versionId": "2d8f6ce2-ab2d-4236-8331-d8b5520858c6",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "8e5d14eeda43a8c21ed77b002ccddcae7c49a4666225f69c54a23a225dde18d5"
