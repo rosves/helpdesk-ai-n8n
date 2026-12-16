@@ -97,32 +97,6 @@
     },
     {
       "parameters": {
-        "fromEmail": "={{ $env.HELPDESK_MAIL_FROM }}",
-        "toEmail": "={{ $json.technician?.[0]?.value ?? $env.HELPDESK_ADMIN_EMAIL }}",
-        "subject": "=[SLA] Ticket {{ $json.reference }} à traiter",
-        "emailFormat": "text",
-        "text": "=Bonjour,\n\nLe ticket {{ $json.reference }} arrive à échéance ou l'a déjà dépassée.\n\nSujet : {{ $json.subject }}\nPriorité : {{ $json.priority?.value ?? 'non définie' }}\nÉchéance SLA : {{ DateTime.fromISO($json.sla_due_at).setZone('Europe/Paris').toFormat('dd/MM/yyyy HH:mm') }}\n\nMerci de le prendre en charge au plus vite.\n\nLe HelpDesk Northwind",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.emailSend",
-      "typeVersion": 2.1,
-      "position": [
-        624,
-        0
-      ],
-      "id": "5abba45d-13cd-49a2-a7ad-02b9e200531a",
-      "name": "Notify-Technician",
-      "webhookId": "4597346b-fb80-4c92-bf16-32ccfa0efc87",
-      "credentials": {
-        "smtp": {
-          "id": "LLHclerdL8F0dsiL",
-          "name": "SMTP account"
-        }
-      },
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
         "conditions": {
           "options": {
             "caseSensitive": true,
@@ -169,8 +143,8 @@
           "value": {
             "ticket_id": "={{ $('Filter-TicketsNearSla').item.json.id }}",
             "action": "sla_reminder",
-            "outcome": "={{ $('Notify-Technician').item.json.error ? 'failure' : 'success' }}",
-            "details": "={{ { reference: $('Filter-TicketsNearSla').item.json.reference, technician: $('Filter-TicketsNearSla').item.json.technician?.[0]?.value ?? null, sla_due_at: $('Filter-TicketsNearSla').item.json.sla_due_at, breached: DateTime.fromISO($('Filter-TicketsNearSla').item.json.sla_due_at) < $now, mail_error: $('Notify-Technician').item.json.error?.message ?? $('Notify-Technician').item.json.error ?? null } }}"
+            "outcome": "={{ $('Notify-Technician').item.json.sent ? 'success' : 'failure' }}",
+            "details": "={{ { reference: $('Filter-TicketsNearSla').item.json.reference, technician: $('Filter-TicketsNearSla').item.json.technician?.[0]?.value ?? null, sla_due_at: $('Filter-TicketsNearSla').item.json.sla_due_at, breached: DateTime.fromISO($('Filter-TicketsNearSla').item.json.sla_due_at) < $now, mail_error: $('Notify-Technician').item.json.error || null } }}"
           },
           "matchingColumns": [],
           "schema": [
@@ -256,6 +230,83 @@
           "name": "Header Auth account"
         }
       }
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "xQ2xWGuGD3lrsyDM",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/xQ2xWGuGD3lrsyDM",
+          "cachedResultName": "Send-Notification"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "to": "={{ $json.technician?.[0]?.value ?? $env.HELPDESK_ADMIN_EMAIL }}",
+            "subject": "=[SLA] Ticket {{ $json.reference }} à traiter",
+            "body": "=Bonjour,  Le ticket {{ $json.reference }} arrive à échéance ou l'a déjà dépassée.  Sujet : {{ $json.subject }} Priorité : {{ $json.priority?.value ?? 'non définie' }} Échéance SLA : {{ DateTime.fromISO($json.sla_due_at).setZone('Europe/Paris').toFormat('dd/MM/yyyy HH:mm') }}  Merci de le prendre en charge au plus vite.  Le HelpDesk Northwind",
+            "ticket_id": "={{ $json.id }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "to",
+              "displayName": "to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "ticket_id",
+              "displayName": "ticket_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        624,
+        0
+      ],
+      "id": "7bd1af37-aea2-477f-8e0f-98d9d24ab0c8",
+      "name": "Notify-Technician"
     }
   ],
   "pinData": {},
@@ -293,17 +344,6 @@
         ]
       ]
     },
-    "Notify-Technician": {
-      "main": [
-        [
-          {
-            "node": "Check-SlaBreached",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Check-SlaBreached": {
       "main": [
         [
@@ -332,6 +372,17 @@
           }
         ]
       ]
+    },
+    "Notify-Technician": {
+      "main": [
+        [
+          {
+            "node": "Check-SlaBreached",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -343,7 +394,7 @@
     "callerPolicy": "workflowsFromSameOwner",
     "availableInMCP": false
   },
-  "versionId": "4e6779ae-9d95-4ef3-93c8-1fd295d5e646",
+  "versionId": "321e8626-a857-42e0-a2eb-378dafa0288c",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "8e5d14eeda43a8c21ed77b002ccddcae7c49a4666225f69c54a23a225dde18d5"

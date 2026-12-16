@@ -48,17 +48,16 @@ flowchart LR
   W2 --> KB & REP & TIC
   W2 --> GEM
   W3 --> TIC
-  W3 --> MP
   W4 --> TIC & RPT
   W4 --> GEM
 
   W1 & W2 & W3 & W4 & WE --> LOG
-  W1 & W2 & W4 & WE --> MAIL
+  W1 & W2 & W3 & W4 & WE --> MAIL
   LOG --> AUD
   MAIL --> MP
 ```
 
-**Lecture** : chaque workflow métier a son propre déclencheur. Toutes les écritures dans AuditLog passent par le sous-workflow `Log-AuditEntry`, et presque tous les mails par `Send-Notification`. W3 envoie ses mails directement, pour pouvoir tracer l'échec du mail dans son log. `Handle-WorkflowError` est branché dans les Settings de W1 à W4.
+**Lecture** : chaque workflow métier a son propre déclencheur. Toutes les écritures dans AuditLog passent par le sous-workflow `Log-AuditEntry`, et tous les mails par `Send-Notification`. `Handle-WorkflowError` est branché dans les Settings de W1 à W4.
 
 ## Workflows dans n8n
 
@@ -78,7 +77,7 @@ Lancé par W1, W2 relit le ticket et s'arrête s'il n'est plus ouvert. Il récup
 
 ![W3-Sla-Reminders dans l'éditeur n8n](screenshots/w3-sla-reminders.png)
 
-Toutes les heures, W3 récupère les tickets ouverts et garde ceux qui approchent de leur échéance SLA. Il prévient le technicien directement par mail (sans passer par `Send-Notification`, pour que l'échec éventuel de l'envoi apparaisse dans le log). Si le SLA est déjà dépassé, le ticket est marqué en retard. Dans les deux cas, le rappel est journalisé (`Log-SlaReminder`).
+Toutes les heures, W3 récupère les tickets ouverts et garde ceux qui approchent de leur échéance SLA. Il prévient le technicien via `Send-Notification`, qui renvoie `sent` / `error`, pour que l'échec éventuel de l'envoi apparaisse dans le log. Si le SLA est déjà dépassé, le ticket est marqué en retard. Dans les deux cas, le rappel est journalisé (`Log-SlaReminder`).
 
 ### W4-Weekly-Report
 
@@ -195,7 +194,7 @@ Le contrat cache les détails de stockage aux workflows appelants (relations Bas
 
 ### `Send-Notification`
 
-Envoie un e-mail via le SMTP configuré dans les Credentials. Appelé par W1, W2, W4 et le workflow d'erreur (W3 envoie ses mails directement).
+Envoie un e-mail via le SMTP configuré dans les Credentials. Appelé par W1, W2, W3, W4 et le workflow d'erreur.
 
 **Entrées**
 
